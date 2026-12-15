@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="620" height="132" viewBox="0 0 620 132" role="img" aria-labelledby="t d">
+<title id="t">InstasavePro</title><desc id="d">InstasavePro Instagram media downloader logo</desc>
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#6554F5"/><stop offset=".52" stop-color="#D83DB5"/><stop offset="1" stop-color="#FF8057"/></linearGradient><linearGradient id="p" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#6554F5"/><stop offset=".55" stop-color="#D83DB5"/><stop offset="1" stop-color="#338CF5"/></linearGradient></defs>
+<rect x="5" y="5" width="122" height="122" rx="31" fill="url(#g)"/>
+<rect x="28" y="27" width="76" height="78" rx="19" fill="none" stroke="#fff" stroke-width="7"/>
+<path d="M66 43v35m-14-13 14 14 14-14M48 91h36" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="150" y="88" font-family="Inter,Arial,sans-serif" font-size="65" font-weight="800" letter-spacing="-3" fill="#172134">Instasave</text>
+<text x="453" y="88" font-family="Inter,Arial,sans-serif" font-size="65" font-weight="800" letter-spacing="-3" fill="url(#p)">Pro</text>
+</svg>

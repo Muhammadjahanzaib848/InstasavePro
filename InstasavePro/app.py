@@ -1,0 +1,497 @@
+import os, re, shutil, tempfile, uuid, threading, time, zipfile, ipaddress
+from pathlib import Path
+from urllib.parse import urlparse
+import requests
+from dotenv import load_dotenv
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse, HTMLResponse, PlainTextResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+from starlette.background import BackgroundTask
+import yt_dlp
+
+ROOT=Path(__file__).parent
+load_dotenv(ROOT/'.env')
+IGRAM_API_KEY=os.getenv('IGRAM_API_KEY','').strip()
+IGRAM_API_BASE='https://api.igramapi.com'
+DOMAIN=os.getenv('SITE_URL','http://localhost:8000').rstrip('/')
+CONTACT=os.getenv('SUPPORT_EMAIL','support@example.com')
+ADS_ID=os.getenv('ADSENSE_PUBLISHER_ID','').strip()
+APP_NAME='InstasavePro'
+app=FastAPI(title=APP_NAME,docs_url=None,redoc_url=None)
+app.mount('/static',StaticFiles(directory=ROOT/'static'),name='static')
+templates=Jinja2Templates(directory=ROOT/'templates')
+PAGES={
+ 'reels':('Instagram Reels Downloader','Save public Instagram Reels using a simple, browser-based tool. Paste a Reel link to get started.','Download Instagram Reels','Copy a public Instagram Reel URL, paste it in the tool, and select Download. Availability depends on Instagram access and the post’s permissions.'),
+ 'photo':('Instagram Photo Downloader','Save publicly accessible Instagram photos using their post URL.','Download Instagram Photos','Paste a public post URL. Depending on the post type, the service attempts to find a downloadable photo or media file.'),
+ 'story':('Instagram Story Downloader','Try to save public Instagram Stories that are still available.','Download Instagram Stories','Stories can expire and may require authentication. Our service does not bypass private-account restrictions.'),
+ 'carousel':('Instagram Carousel Downloader','Save photos and videos from a publicly accessible Instagram carousel post.','Download Instagram Carousel Posts','Copy the link to a public multi-item post, paste it below, and download the media that the source makes available. Multiple extracted items may be delivered together as a ZIP file.'),
+ 'highlights':('Instagram Highlights Downloader','A dedicated guide and link tool for Instagram Highlight stories. Availability depends on public access and Instagram restrictions.','Download Instagram Highlights','Open the public Highlight or its individual Story, copy a supported Instagram Story link, and paste it below. Some Highlights require authentication or are not exposed to public extractors, so downloads are not guaranteed.'),
+}
+ARTICLES={}  # blogs are loaded from content/articles/index.json (max MAX_ARTICLES)
+MAX_ARTICLES=5
+
+# Curated, page-specific editorial previews. Images are served by Unsplash CDN;
+# they are illustrative stock photography, not scraped Instagram posts.
+MEDIA_CARDS = {
+ 'reels': [
+  {'title':'Creator moments','tag':'REEL STYLE','desc':'Vertical lifestyle frames that suit short-form storytelling.','image':'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=760&q=82','alt':'Portrait lifestyle photography'},
+  {'title':'Travel highlights','tag':'REEL STYLE','desc':'A scenic, vertical-first look for travel clips.','image':'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=760&q=82','alt':'Mountain and landscape travel scene'},
+  {'title':'Everyday creativity','tag':'REEL STYLE','desc':'A clean visual example for creator-led content.','image':'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=760&q=82','alt':'Lifestyle portrait in natural light'},
+ ],
+ 'video': [
+  {'title':'Outdoor action','tag':'VIDEO','desc':'Wide-frame imagery for standard video posts.','image':'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=900&q=82','alt':'Outdoor lifestyle portrait'},
+  {'title':'City stories','tag':'VIDEO','desc':'Urban scenes suited to longer visual updates.','image':'https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=900&q=82','alt':'City skyline at dusk'},
+  {'title':'Food in motion','tag':'VIDEO','desc':'A food and lifestyle example for video creators.','image':'https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=900&q=82','alt':'Fresh food preparation'},
+ ],
+ 'photo': [
+  {'title':'Portrait photography','tag':'PHOTO','desc':'Single-image inspiration with a portrait crop.','image':'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=760&q=82','alt':'Portrait photography'},
+  {'title':'Food and detail','tag':'PHOTO','desc':'Bright editorial photography for everyday posts.','image':'https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=760&q=82','alt':'Healthy food bowl'},
+  {'title':'Architecture','tag':'PHOTO','desc':'Clean lines and travel photography.','image':'https://images.unsplash.com/photo-1511818966892-d7d671e672a2?auto=format&fit=crop&w=760&q=82','alt':'Modern architecture'},
+ ],
+ 'story': [
+  {'title':'Daily moments','tag':'STORY','desc':'Portrait-first imagery in a mobile-friendly frame.','image':'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=760&q=82','alt':'Woman in a natural lifestyle portrait'},
+  {'title':'Weekend escape','tag':'STORY','desc':'A vertical travel moment for story-style updates.','image':'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=760&q=82','alt':'Lake and mountain travel landscape'},
+  {'title':'Coffee break','tag':'STORY','desc':'A simple everyday scene with a warm editorial feel.','image':'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=760&q=82','alt':'Coffee cup on a table'},
+ ],
+ 'carousel': [
+  {'title':'Travel carousel','tag':'MULTI-POST','desc':'A set of moments presented as one swipeable post.','image':'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=760&q=82','alt':'Travel landscape','mini_images':['https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=260&q=75','https://images.unsplash.com/photo-1511818966892-d7d671e672a2?auto=format&fit=crop&w=260&q=75']},
+  {'title':'Food collection','tag':'MULTI-POST','desc':'Multiple details and dishes grouped in a single post.','image':'https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=760&q=82','alt':'Healthy food selection','mini_images':['https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=260&q=75','https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=260&q=75']},
+  {'title':'City collection','tag':'MULTI-POST','desc':'A few angles from one destination in a single swipe.','image':'https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=760&q=82','alt':'City skyline','mini_images':['https://images.unsplash.com/photo-1511818966892-d7d671e672a2?auto=format&fit=crop&w=260&q=75','https://images.unsplash.com/photo-1480714378408-67cf0d13bc1b?auto=format&fit=crop&w=260&q=75']},
+ ],
+ 'highlights': [
+  {'title':'Travel memories','tag':'HIGHLIGHT','desc':'A vertical travel-story preview for saved moments.','image':'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=760&q=82','alt':'Mountain lake travel landscape'},
+  {'title':'Everyday stories','tag':'HIGHLIGHT','desc':'A lifestyle example for a collection of saved Stories.','image':'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=760&q=82','alt':'Lifestyle portrait'},
+  {'title':'Coffee moments','tag':'HIGHLIGHT','desc':'An editorial image for a daily moments Highlight.','image':'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=760&q=82','alt':'Coffee on a table'},
+ ],
+}
+ARTICLE_IMAGES = [
+ 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=900&q=80',
+ 'https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=900&q=80',
+ 'https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=900&q=80',
+ 'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=900&q=80',
+ 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=900&q=80',
+ 'https://images.unsplash.com/photo-1511818966892-d7d671e672a2?auto=format&fit=crop&w=900&q=80',
+]
+
+PAGE_STEPS = {
+ 'reels': [('Copy a Reel URL','Open the Reel you own or have permission to save, then use Share → Copy link.'),('Paste the link','Paste the full Instagram Reel URL into the downloader above.'),('Save the file','If the public media is accessible, your browser will receive the available video file.')],
+ 'photo': [('Choose a photo post','Open a public single-photo post that you own or are authorized to save.'),('Copy the post link','Use Share → Copy link, then paste the complete URL.'),('Save the image','If Instagram exposes the image publicly, the available image file will download.')],
+ 'story': [('Copy a current Story link','Use a public Story link while the Story is still available.'),('Paste it here','Submit the complete link without adding your Instagram credentials.'),('Check availability','Stories may expire or require authentication; the tool cannot bypass those restrictions.')],
+ 'carousel': [('Open a carousel post','Choose a public post containing multiple photos or videos.'),('Copy one post URL','The carousel uses one post link for its media items.'),('Save available slides','If multiple items are accessible, they may be packaged into a ZIP archive.')],
+ 'highlights': [('Open a public Highlight','Visit the public profile and open the Highlight, if it is visible to you.'),('Copy a supported Story link','Copy an individual Story URL where Instagram provides one. A Highlight collection URL may not be extractable.'),('Try the link','Paste it above. Some Highlights are not accessible to public download tools.')],
+}
+PAGE_FAQS = {
+ 'reels': [('Can I download any Reel?','Only public Reels that the source makes accessible may work. Private, removed, or restricted Reels are not supported.'),('Will the original quality be preserved?','The file quality depends on the media stream Instagram makes available; original creator files cannot be guaranteed.'),('Do I need to sign in?','No. Never enter your Instagram password into this website.')],
+ 'photo': [('Can I download multiple photos?','For multi-photo posts, use the Carousel downloader. A single-photo post may return one image.'),('Are photos downloaded in full resolution?','The available image resolution depends on the source media exposed by Instagram.'),('Can I use the photo commercially?','Not unless you have the appropriate rights or permission.')],
+ 'story': [('Can expired Stories be recovered?','No. The tool cannot recover Stories that have expired or been removed.'),('Can I save a private account Story?','No. We do not bypass account privacy or access restrictions.'),('Do you store the Story?','Files are processed temporarily for the download response and are not intended to form a hosted media library.')],
+ 'carousel': [('Can I download every slide?','The tool attempts to retrieve available items, but Instagram restrictions can prevent some slides from being accessed.'),('Why is the result a ZIP?','A ZIP archive keeps multiple image and video files together in one download.'),('Can a carousel contain videos and photos?','Yes. Instagram carousel posts can combine different media types; the output depends on what is accessible.')],
+ 'highlights': [('Can I download an entire Highlight at once?','Not reliably. Public extraction support varies, and individual Story links may be required.'),('Why does a Highlight link fail?','Instagram may not expose Highlight media to unauthenticated tools, or the content may be restricted.'),('Can I access private Highlights?','No. This tool does not bypass private-account restrictions.')],
+}
+
+
+
+PAGE_FAQS['reels'].extend([
+ ('Can I download a Reel on my iPhone or Android phone?','Yes, you can submit a supported link from a mobile browser. The save prompt and destination depend on your browser and device settings.'),
+ ('Why is my Reel downloaded without sound?','The source stream made available to the extractor may not include the expected audio track. Try again later or request the original file from the creator.'),
+ ('Can I download a Reel that was shared in a private account?','No. InstasavePro does not bypass private-account permissions or retrieve restricted media.')
+])
+PAGE_FAQS['photo'].extend([
+ ('Can I download an Instagram profile picture with this page?','This page is designed for direct photo-post URLs, not profile pages. A profile URL does not identify a supported photo post.'),
+ ('Will the downloaded image include Instagram filters?','The tool retrieves the media version exposed by Instagram. It does not recreate the original editing project or guarantee access to an unedited source.'),
+ ('Can I save an image from a private profile?','No. Private-account restrictions are respected and cannot be bypassed by InstasavePro.')
+])
+PAGE_FAQS['story'].extend([
+ ('Can I download a Story from a public profile?','You can try a supported link, but public profile visibility does not guarantee that the Story media is exposed to an unauthenticated extractor.'),
+ ('Do Stories remain downloadable after 24 hours?','Not necessarily. Expired or removed Stories cannot be recovered by this tool. A Highlight may remain visible, but its media may still be inaccessible.'),
+ ('Is my Instagram password needed?','No. Never provide your Instagram password or session credentials to this downloader.')
+])
+PAGE_FAQS['carousel'].extend([
+ ('Do I need a separate URL for each slide?','No. Submit the direct URL of the carousel post. The extractor attempts to retrieve the items available from that post.'),
+ ('How do I extract the downloaded ZIP?','Use the built-in archive feature on your device or a trusted ZIP utility, then choose Extract or Uncompress.'),
+ ('Can I download a carousel from a private account?','No. The tool does not bypass private-account access controls.')
+])
+PAGE_FAQS['highlights'].extend([
+ ('Is a Highlight URL the same as a Story URL?','Not always. A Highlight collection link may not expose a directly downloadable media URL. An individual supported Story link may work where available.'),
+ ('Can I save all Stories in a Highlight?','Not reliably. Instagram may restrict access to some or all items, and complete collection extraction is not guaranteed.'),
+ ('Does InstasavePro need my Instagram login?','No. InstasavePro does not ask for your Instagram username, password, or session cookies.')
+])
+
+
+ARTICLE_EXTRA = {}
+
+# Expanded, page-specific editorial content for useful SEO landing pages.
+PAGE_CONTENT = {
+ 'reels': [
+  ('What is an Instagram Reel downloader?', [
+   'Instagram Reels are short-form videos shared on Instagram. A Reel downloader is a utility that attempts to retrieve a media file from a supported post URL so that an authorized copy can be saved on your device.',
+   'InstasavePro works with publicly accessible links when Instagram makes the media available to the extractor. It is not a way to view private profiles, recover removed posts, or bypass login and other access controls.'
+  ]),
+  ('How to use the Reels downloader', [
+   'Open the Reel in Instagram and choose the Share option, then copy its link. Return to this page and paste the complete URL into the download box. Check that the address belongs to Instagram and points to the actual Reel rather than a profile or search page.',
+   'Select Download Reels and allow the request to finish. If a file is returned, use your browser download prompt or Downloads folder to open it. On mobile, the saved file may appear in the browser downloads area or the device Files app.'
+  ]),
+  ('Video quality, format and device support', [
+   'The available resolution and file format are determined by the media stream exposed by Instagram. InstasavePro does not promise the creator’s original camera file, a particular resolution, or an upscaling process. A lower-resolution source may produce a smaller file.',
+   'You can submit a link from a desktop, tablet, or phone browser. The final save location depends on your browser and operating system. If the download opens in a new tab, use the browser menu to save the video.'
+  ]),
+  ('Why a Reel may not be available', [
+   'A Reel can fail when its owner changes the account to private, deletes the post, limits its availability, or when Instagram temporarily blocks automated requests. Some URLs may also be incomplete or copied with extra characters.',
+   'Check that the Reel is still visible to you, copy its link again, and retry later. Repeated attempts cannot make restricted media public. If the post remains unavailable, ask its creator for an authorized copy.'
+  ]),
+  ('Respect creators and use downloads responsibly', [
+   'Public visibility does not remove copyright. Save your own content or obtain permission from the rights holder before keeping or reusing another person’s video. Credit is helpful but does not automatically grant permission.',
+   'Do not use downloaded Reels to impersonate creators, harass people, misrepresent content, or publish private information. Follow applicable law and Instagram’s terms when handling saved media.'
+  ]),
+ ],
+ 'photo': [
+  ('What does an Instagram photo downloader do?', [
+   'An Instagram photo downloader attempts to retrieve an image attached to a publicly accessible Instagram post. It can be useful when you need an authorized local copy of your own photo or an image whose owner has given you permission to save.',
+   'The tool does not unlock private accounts or remove restrictions. Instagram may expose different image sizes or formats depending on the post and current platform behavior.'
+  ]),
+  ('Download a single Instagram photo', [
+   'Open the photo post, select Share, and copy the post link. Paste the complete URL into the downloader above. Avoid using a profile URL, hashtag page, or a link to an unrelated page because those do not identify one specific post.',
+   'Choose Download Photo and wait while the public media is checked. If a file is available, save it using your browser. If the post contains several slides, use the Carousel downloader instead.'
+  ]),
+  ('Image resolution and file details', [
+   'The saved image can only be as detailed as the source version made available to the extraction process. A downloader cannot recreate pixels that are not present in the source, and the result may not match the creator’s original uncompressed file.',
+   'Check the file extension and preview the image after saving. If you need a particular print size or editing format, ask the image owner for the original asset rather than relying on a social-media copy.'
+  ]),
+  ('Troubleshooting photo links', [
+   'If a photo does not download, confirm that the post is public and still exists. Copy the link again from Instagram, remove spaces or punctuation accidentally added before or after it, and try a current browser.',
+   'Some posts may require authentication or may be temporarily unavailable to automated tools. InstasavePro does not ask for your Instagram password and cannot override those restrictions.'
+  ]),
+  ('Permission, privacy and image reuse', [
+   'A photo being visible online does not mean it is free for commercial use, editing, or reposting. Obtain permission from the photographer or rights holder before using the image outside the purpose for which it was shared.',
+   'Be especially careful with images that identify other people, children, private locations, or sensitive situations. Store saved files securely and avoid sharing them without a lawful reason and appropriate consent.'
+  ]),
+ ],
+ 'story': [
+  ('How Instagram Stories work', [
+   'Instagram Stories are short-lived photo and video posts. Their temporary nature means a Story may disappear or become unavailable before a downloader can process its link. A saved Story is only possible when the source remains accessible.',
+   'Visibility settings still apply. A public profile does not guarantee that every Story can be retrieved by an unauthenticated tool, and private-account content remains outside this service’s scope.'
+  ]),
+  ('How to try the Story downloader', [
+   'Open a Story that is currently visible to you and use Instagram’s sharing controls to copy its link, where that option is available. Paste the full supported URL into the form above.',
+   'Submit the link and wait for the service to check availability. If Instagram exposes a downloadable media file, your browser can save it. If the Story has expired or requires a signed-in session, the request may fail.'
+  ]),
+  ('Story availability and expiration', [
+   'Stories are designed to be temporary. Once a Story expires, is deleted, or is removed by its owner, a public downloader cannot reliably retrieve it. Highlights may preserve selected Stories on a profile, but access to Highlight media varies.',
+   'Do not assume that a link will remain usable indefinitely. If you need to keep your own Story, use Instagram’s own archive or download options while the content is available.'
+  ]),
+  ('Common Story download problems', [
+   'An invalid link, expired Story, private profile, region restriction, login wall, or temporary rate limit can prevent processing. Confirm the Story is still visible to you and copy the URL directly from the app.',
+   'If it still fails, stop retrying and ask the content owner for a copy. Do not share your Instagram credentials with third-party download sites or attempt to circumvent account restrictions.'
+  ]),
+  ('Privacy-conscious saving', [
+   'Stories can contain personal moments, faces, locations, and information shared with a limited audience. Save only material you own or have clear permission to retain, and do not redistribute it without authorization.',
+   'InstasavePro is independent of Instagram and does not request your password. Users are responsible for respecting privacy, copyright, and applicable platform rules.'
+  ]),
+ ],
+ 'carousel': [
+  ('What is an Instagram carousel?', [
+   'A carousel is a single Instagram post containing multiple photos, videos, or a mixture of media. Viewers move between the items within the same post, while the post itself has one shareable URL.',
+   'A carousel downloader attempts to retrieve the individual items that are publicly exposed for that post. The number of files returned can depend on platform access and extraction support.'
+  ]),
+  ('How to download carousel slides', [
+   'Open the carousel post and copy its link using Instagram’s Share option. Paste that one post URL into the Carousel downloader. You do not need to copy a separate link for each slide.',
+   'Submit the link and wait for the extraction attempt. When multiple items are available, the service may package them in a ZIP archive. Extract the archive on your phone or computer to view the individual files.'
+  ]),
+  ('Why carousel downloads may be incomplete', [
+   'Instagram can limit the metadata or media streams available to automated extractors. As a result, some slides may be missing, inaccessible, or returned in a different order or quality than expected.',
+   'A private, deleted, restricted, or otherwise unavailable post cannot be made accessible by this tool. If a slide is important, ask the creator to share the original file.'
+  ]),
+  ('Opening ZIP files on different devices', [
+   'On many desktop systems, double-clicking a ZIP file opens its contents. On phones, use the built-in Files app or another trusted archive utility and choose Extract or Uncompress.',
+   'After extraction, review the filenames and preview the images and videos. Keep the original ZIP until you have confirmed that the files you need were extracted successfully.'
+  ]),
+  ('Carousel reuse and copyright', [
+   'Each slide may have its own creator, rights holder, or privacy considerations. Downloading a carousel for personal reference does not automatically grant permission to repost, edit, publish, or use its items commercially.',
+   'Obtain authorization before reusing media and avoid distributing content that exposes someone’s personal information or violates their expectations of privacy.'
+  ]),
+ ],
+ 'highlights': [
+  ('What are Instagram Highlights?', [
+   'Highlights are collections of selected Stories displayed on an Instagram profile. They allow an account owner to keep chosen Story content visible beyond the usual Story period, subject to account and audience settings.',
+   'A Highlight is not always exposed as a simple downloadable media URL. Public visibility in the Instagram app does not guarantee that a third-party extractor can retrieve every item.'
+  ]),
+  ('How to try downloading a Highlight', [
+   'Open a Highlight on a profile that is publicly accessible to you. Where Instagram provides a supported individual Story link, copy that link and paste it into the downloader above.',
+   'A collection or profile URL may not identify an extractable media file. If the submitted link cannot be processed, ask the profile owner to share the original Story or video.'
+  ]),
+  ('Why Highlight links can fail', [
+   'Highlight extraction may fail because Instagram requires a signed-in session, changes its page structure, limits automated access, or does not expose the individual media stream. Some content may also have been removed or restricted.',
+   'InstasavePro does not bypass private-account settings or ask users for Instagram credentials. A failed request does not mean the Highlight is corrupted; it may simply be unavailable to this public tool.'
+  ]),
+  ('Saving your own Highlight content', [
+   'If you manage the account, the most reliable route is to use Instagram’s own archive or account download features where available. Keeping original files separately is also a useful way to preserve content you created.',
+   'For someone else’s Highlight, obtain permission before saving or reusing it. Respect the owner’s audience settings and the privacy of people shown in the media.'
+  ]),
+  ('Safe and responsible Highlight downloads', [
+   'Highlights can contain personal photos, event details, location clues, and other information. Do not assume that content is free to distribute simply because a profile is public.',
+   'Use this service only for media you own or are authorized to save. Never enter your Instagram password into an unrelated downloader.'
+  ]),
+ ],
+}
+HOME_CONTENT = [
+ ('What can you download with InstasavePro?', [
+  'Use the main Instagram Video Downloader for supported public video posts and Reels. If you need another media type, open the dedicated Reels, Photo, Story, Carousel, or Highlights guide to see its specific link requirements and limitations.',
+  'The tools are designed for content you own or have permission to save. Private posts, expired Stories, deleted media, and content protected by Instagram access controls are not supported.'
+ ]),
+ ('How the Instagram video downloader works', [
+  'The process starts with a direct Instagram post or Reel URL. After you submit it, the server asks the media extractor to inspect the publicly accessible page and locate a downloadable stream. If a supported file is returned, the server sends it to your browser.',
+  'InstasavePro does not host a searchable catalogue of Instagram posts. It processes the URL you submit for that request, and successful extraction depends on Instagram’s current availability and restrictions.'
+ ]),
+ ('Supported links and practical tips', [
+  'Use a complete HTTPS link copied from the original Instagram post. A profile address, hashtag page, explore page, or text description is not a direct media link. Remove extra punctuation or spaces if they were copied along with the URL.',
+  'If a post contains several media items, the result may be a ZIP archive. If you submit a Story, remember that it can expire or require authentication before the request is processed.'
+ ]),
+ ('Video quality and downloads on mobile', [
+  'The available video quality depends on the source stream that Instagram exposes. InstasavePro does not guarantee a specific resolution, original camera quality, or file size. Always preview the downloaded file to confirm that it plays as expected.',
+  'On a phone, check the browser download indicator or Files app. On a computer, check the browser’s Downloads list and choose a folder where you can find the file later.'
+ ]),
+ ('Privacy, safety and creator rights', [
+  'You do not need to enter an Instagram password on this website. Do not share passwords, session cookies, or other account credentials with third-party download services. InstasavePro does not provide access to private accounts.',
+  'Publicly viewable content can still be protected by copyright and privacy laws. Save your own media or get permission from the rights holder before reposting, editing, distributing, or using content commercially.'
+ ]),
+ ('When a download does not work', [
+  'First confirm that the post still exists and is publicly accessible. Copy the link again from Instagram, check that it is a direct post URL, and retry after a short wait if the platform is temporarily limiting requests.',
+  'If the post requires authentication or remains unavailable, do not try to bypass its restrictions. Ask the owner to send you an authorized copy instead.'
+ ]),
+]
+
+
+# Full-length editorial articles generated for the SEO content library.
+ARTICLE_FILES={}
+ARTICLE_MANIFEST=ROOT/'content'/'articles'/'index.json'
+if ARTICLE_MANIFEST.exists():
+ import json as _json
+ for _item in _json.loads(ARTICLE_MANIFEST.read_text(encoding='utf-8'))[:MAX_ARTICLES]:
+  _slug=_item['slug']
+  ARTICLE_FILES[_slug]=ROOT/_item['file']
+  ARTICLES[_slug]=(_item['title'],_item['description'],[])
+
+
+def context(request,**extra):
+ return {'request':request,'site_url':DOMAIN,'support_email':CONTACT,'ads_id':ADS_ID,'pages':PAGES,'articles':ARTICLES,'media_cards':MEDIA_CARDS,'article_images':ARTICLE_IMAGES,'page_faqs':PAGE_FAQS,'page_steps':PAGE_STEPS,'page_content':PAGE_CONTENT,'home_content':HOME_CONTENT,'article_extra':ARTICLE_EXTRA,**extra}
+
+@app.get('/',response_class=HTMLResponse)
+def home(request:Request):return templates.TemplateResponse(request=request,name='home.html',context=context(request,title='Instagram Video Downloader – Download Videos & Reels in HD',description='Download publicly accessible Instagram videos and Reels online with InstasavePro. Free, fast, and no Instagram login required.'))
+@app.get('/instagram-video-downloader')
+def old_video_landing():
+ return RedirectResponse(url='/',status_code=301)
+
+@app.get('/instagram-{kind}-downloader',response_class=HTMLResponse)
+def landing(kind:str,request:Request):
+ if kind not in PAGES:raise HTTPException(404)
+ title,desc,heading,explanation=PAGES[kind]
+ return templates.TemplateResponse(request=request,name='landing.html',context=context(request,title=title,description=desc,heading=heading,explanation=explanation,kind=kind))
+@app.get('/blog',response_class=HTMLResponse)
+def blog(request:Request):return templates.TemplateResponse(request=request,name='blog.html',context=context(request,title='Instagram Downloading Guides',description='Helpful Instagram downloading tutorials, troubleshooting and copyright information.'))
+@app.get('/blog/{slug}',response_class=HTMLResponse)
+def article(slug:str,request:Request):
+ if slug not in ARTICLES:raise HTTPException(404)
+ if slug in ARTICLE_FILES and ARTICLE_FILES[slug].is_file():
+  return HTMLResponse(templates.env.from_string(ARTICLE_FILES[slug].read_text(encoding='utf-8')).render(**context(request,slug=slug)))
+ name,summary,sections=ARTICLES[slug]
+ return templates.TemplateResponse(request=request,name='article.html',context=context(request,title=name,description=summary,article_title=name,summary=summary,sections=sections,slug=slug))
+LEGAL={
+ 'about':('About InstasavePro','InstasavePro is an independent utility designed to help users save their own or otherwise authorized publicly accessible Instagram media. The service does not represent, endorse or belong to Instagram or Meta. Results depend on platform availability and access restrictions.'),
+ 'contact':('Contact Us',f'For technical support, copyright claims, privacy enquiries, or feedback, contact {CONTACT}. Include the relevant public URL and a description of your issue. Do not send account passwords or sensitive personal information.'),
+ 'privacy-policy':('Privacy Policy','The tool processes submitted URLs to retrieve public media. The application does not require an Instagram login and does not deliberately store downloaded media permanently; temporary files are removed after responses. Basic server and hosting logs may process IP addresses, request paths and timestamps for security and troubleshooting. Third-party hosting or advertising providers, if enabled, may process data under their own policies. Contact us to request information or report a privacy concern.'),
+ 'terms-of-service':('Terms of Service','Use this website only for lawful purposes and media you own or are authorized to download. Do not use the service to infringe copyright, invade privacy, access restricted accounts, or circumvent security mechanisms. Availability and quality are not guaranteed. We may restrict access to protect the service. This independent site is not affiliated with Instagram or Meta.'),
+ 'disclaimer':('Disclaimer','InstasavePro is an independent website, not affiliated with, sponsored by, or endorsed by Instagram or Meta. Instagram is a trademark of its respective owner. The service may fail for private, removed, expired or rate-limited content. Users are responsible for copyright, privacy, and platform-compliant use.'),
+ 'dmca':('Copyright & Takedown Requests',f'If you believe content processed through this service violates your rights, contact {CONTACT} with the relevant URL, identification of the copyrighted work, your contact information, and a good-faith statement describing the alleged infringement. We review actionable requests. We do not host a persistent catalogue of Instagram media.'),
+}
+
+ALLOWED={'www.instagram.com','instagram.com','m.instagram.com','instagr.am'}
+def validate_url(raw):
+ if not isinstance(raw,str) or len(raw)>1000:raise HTTPException(400,'Paste a valid Instagram URL.')
+ try:p=urlparse(raw.strip())
+ except ValueError:raise HTTPException(400,'Invalid URL.')
+ if p.scheme!='https' or p.hostname not in ALLOWED or p.username or p.password or p.port:raise HTTPException(400,'Only secure Instagram links are supported.')
+ if not re.match(r'^/(p|reel|reels|tv|stories)/[\w.-]+',p.path):raise HTTPException(400,'Paste a direct public post, Reel or Story URL.')
+ return raw.strip()
+
+def _igram_error(response):
+ try:
+  body=response.json()
+ except ValueError:
+  body={}
+ error=body.get('error',{}) if isinstance(body,dict) else {}
+ code=error.get('code','') if isinstance(error,dict) else ''
+ message=error.get('message','') if isinstance(error,dict) else ''
+ if response.status_code == 401:
+  return 'IGramAPI key missing or invalid. Add your key to the IGRAM_API_KEY setting in the .env file.'
+ if response.status_code == 402 or code == 'quota_exceeded':
+  return 'IGramAPI free monthly credits have been used. Check your IGramAPI dashboard.'
+ if response.status_code == 403 or code == 'plan_upgrade_required':
+  return 'This IGramAPI feature requires a paid plan. Stories and Highlights are not included in the free plan.'
+ if response.status_code == 429:
+  return 'IGramAPI rate limit reached. Please wait a minute and try again.'
+ return message or 'IGramAPI could not retrieve this public Instagram media. Check the link and try again.'
+
+
+def _igram_headers():
+ return {'Authorization':f'Bearer {IGRAM_API_KEY}','Accept':'application/json'}
+
+
+def _safe_filename(value, fallback):
+ value=re.sub(r'[^A-Za-z0-9._-]+','_',str(value or fallback)).strip('._')
+ return (value or fallback)[:100]
+
+
+def _download_from_igram(media_url, media_type, work, index, audio_url=None):
+ payload={'type':media_type,'url':media_url,'filename':f'instasave_{index:02d}'}
+ if audio_url:
+  payload['audio_url']=audio_url
+ try:
+  response=requests.post(IGRAM_API_BASE+'/v1/downloads',headers={**_igram_headers(),'Content-Type':'application/json'},json=payload,timeout=(10,45))
+ except requests.RequestException:
+  raise HTTPException(502,'Could not connect to IGramAPI. Please try again shortly.')
+ if not response.ok:
+  raise HTTPException(422,_igram_error(response))
+ data=response.json()
+ download_url=data.get('download_url')
+ if not isinstance(download_url,str):
+  raise HTTPException(502,'IGramAPI did not return a download link.')
+ parsed=urlparse(download_url)
+ if parsed.scheme!='https' or not parsed.hostname:
+  raise HTTPException(502,'IGramAPI returned an invalid download link.')
+ # The signed URL is supplied by IGramAPI; reject local/private IP targets as a basic SSRF safeguard.
+ try:
+  address=ipaddress.ip_address(parsed.hostname.strip('[]'))
+  if not address.is_global:
+   raise HTTPException(502,'IGramAPI returned an unsafe download host.')
+ except ValueError:
+  if parsed.hostname.lower() in {'localhost','localhost.localdomain'}:
+   raise HTTPException(502,'IGramAPI returned an unsafe download host.')
+ try:
+  with requests.get(download_url,stream=True,timeout=(10,60)) as file_response:
+   file_response.raise_for_status()
+   content_length=int(file_response.headers.get('Content-Length') or 0)
+   if content_length>250*1024*1024:
+    raise HTTPException(413,'This media file is larger than the 250 MB test limit.')
+   content_type=file_response.headers.get('Content-Type','').split(';')[0].lower()
+   ext='.jpg' if media_type=='image' else '.mp4'
+   if 'png' in content_type: ext='.png'
+   if 'webp' in content_type: ext='.webp'
+   if 'jpeg' in content_type or 'jpg' in content_type: ext='.jpg'
+   if 'video' in content_type or media_type=='video': ext='.mp4'
+   filename=work/f'{index:02d}_{_safe_filename(data.get("filename"),"media")}'
+   if filename.suffix.lower() not in {'.mp4','.jpg','.jpeg','.png','.webp'}:
+    filename=filename.with_suffix(ext)
+   total=0
+   with filename.open('wb') as output:
+    for chunk in file_response.iter_content(chunk_size=1024*256):
+     if not chunk: continue
+     total+=len(chunk)
+     if total>250*1024*1024:
+      raise HTTPException(413,'This media file is larger than the 250 MB test limit.')
+     output.write(chunk)
+   if total==0:
+    raise HTTPException(422,'IGramAPI returned an empty media file.')
+   return filename
+ except requests.RequestException:
+  raise HTTPException(502,'IGramAPI created a download link, but the media file could not be retrieved.')
+
+
+def _download_with_igram(url, work):
+ try:
+  response=requests.get(IGRAM_API_BASE+'/v1/media',headers=_igram_headers(),params={'url':url},timeout=(10,45))
+ except requests.RequestException:
+  raise HTTPException(502,'Could not connect to IGramAPI. Please try again shortly.')
+ if not response.ok:
+  raise HTTPException(422,_igram_error(response))
+ data=response.json()
+ media_type=str(data.get('media_type','')).lower()
+ items=[]
+ if media_type=='carousel':
+  slides=data.get('slides') or []
+  if not slides:
+   raise HTTPException(422,'IGramAPI did not return any downloadable carousel slides.')
+  if len(slides)>20:
+   slides=slides[:20]
+  for slide in slides:
+   kind=str(slide.get('type','')).lower()
+   media_url=slide.get('url')
+   if kind in {'image','photo'} and media_url:
+    items.append(('image',media_url,None))
+   elif kind in {'video','reel'} and media_url:
+    items.append(('video',media_url,slide.get('audio_url')))
+ elif media_type in {'image','photo'}:
+  slides=data.get('slides') or []
+  media_url=(slides[0].get('url') if slides else None) or data.get('image_url') or data.get('thumbnail')
+  if media_url: items.append(('image',media_url,None))
+ elif media_type in {'video','reel'}:
+  formats=data.get('formats') or []
+  best=formats[0] if formats else {}
+  media_url=best.get('url') or data.get('video_url')
+  if media_url: items.append(('video',media_url,best.get('audio_url')))
+ else:
+  raise HTTPException(422,'This link type is not supported by IGramAPI post and Reel endpoint. Story and Highlight downloads need a different API plan or method.')
+ if not items:
+  raise HTTPException(422,'IGramAPI found the post but did not return downloadable media.')
+ files=[]
+ for index,(kind,media_url,audio_url) in enumerate(items,1):
+  files.append(_download_from_igram(media_url,kind,work,index,audio_url))
+ if len(files)==1:
+  return files[0]
+ zip_path=work/'instasave_carousel.zip'
+ with zipfile.ZipFile(zip_path,'w',zipfile.ZIP_DEFLATED) as archive:
+  for file_path in files:
+   archive.write(file_path,arcname=file_path.name)
+ return zip_path
+
+
+def _download_with_ytdlp(url, work):
+ opts={'outtmpl':str(work/'%(autonumber)02d_%(id)s.%(ext)s'),'format':'best[ext=mp4]/best','noplaylist':False,'quiet':True,'no_warnings':True,'restrictfilenames':True,'socket_timeout':15,'retries':1,'fragment_retries':1,'extractor_retries':1,'max_filesize':250*1024*1024,'playlistend':20,'ignoreerrors':False}
+ with yt_dlp.YoutubeDL(opts) as ydl: ydl.download([url])
+ files=[p for p in work.iterdir() if p.is_file() and p.stat().st_size]
+ if not files: raise ValueError('No downloadable public media was found.')
+ if len(files)>1:
+  zip_path=work/'instasave_download.zip'
+  with zipfile.ZipFile(zip_path,'w',zipfile.ZIP_DEFLATED) as archive:
+   for file_path in files: archive.write(file_path,arcname=file_path.name)
+  return zip_path
+ return files[0]
+
+
+@app.post('/api/download')
+def download(payload:dict):
+ url=validate_url(payload.get('url',''))
+ work=Path(tempfile.mkdtemp(prefix='instasave_'))
+ try:
+  # IGramAPI supports public posts, Reels and carousels on its standard/free endpoints.
+  # Story/Highlight URLs remain on the existing extractor because IGramAPI lists those APIs as paid.
+  is_story='/stories/' in urlparse(url).path
+  if IGRAM_API_KEY and not is_story:
+   result=_download_with_igram(url,work)
+  else:
+   result=_download_with_ytdlp(url,work)
+  return FileResponse(result,filename=result.name,media_type='application/zip' if result.suffix=='.zip' else 'application/octet-stream',background=BackgroundTask(shutil.rmtree,work,ignore_errors=True))
+ except HTTPException:
+  shutil.rmtree(work,ignore_errors=True)
+  raise
+ except Exception:
+  shutil.rmtree(work,ignore_errors=True)
+  raise HTTPException(422,'Could not access downloadable public media for this link. Check that the post is public and still available, then try again.')
+
+@app.get('/robots.txt')
+def robots():return PlainTextResponse(f'User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: {DOMAIN}/sitemap.xml\n')
+@app.get('/sitemap.xml')
+def sitemap():
+ from xml.sax.saxutils import escape
+ paths=['/','/blog']+[f'/instagram-{k}-downloader' for k in PAGES]+[f'/blog/{s}' for s in ARTICLES]+[f'/{s}' for s in LEGAL]
+ return PlainTextResponse('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join(f'<url><loc>{escape(DOMAIN+p)}</loc></url>' for p in paths)+'</urlset>',media_type='application/xml')
+@app.get('/ads.txt')
+def ads():
+ return PlainTextResponse(f'google.com, {ADS_ID}, DIRECT, f08c47fec0942fa0\n' if re.fullmatch(r'pub-\d+',ADS_ID) else '# Configure ADSENSE_PUBLISHER_ID after approval.\n')
+@app.get('/health')
+def health():return {'status':'ok','name':APP_NAME}
+
+@app.get('/{slug}',response_class=HTMLResponse)
+def legal(slug:str,request:Request):
+ if slug not in LEGAL:raise HTTPException(404)
+ title,body=LEGAL[slug]
+ return templates.TemplateResponse(request=request,name='legal.html',context=context(request,title=title,description=title+' – '+APP_NAME,heading=title,body=body))
