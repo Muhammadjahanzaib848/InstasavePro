@@ -65,9 +65,7 @@ footer .footer-brand img{filter:none}
 .visual-step-copy p{font-size:14px;color:var(--muted);margin:0}
 @media(max-width:800px){.visual-steps{grid-template-columns:1fr 1fr}}
 @media(max-width:550px){.visual-steps{grid-template-columns:1fr}}
-
-/* Language selector */
-.language-control select{border:1px solid #e1e4ef;border-radius:10px;padding:9px 10px;background:#fff;color:#263149;font-size:13px;font-weight:600;font-family:inherit;max-width:132px;cursor:pointer}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}@media(max-width:800px){.language-control{margin-left:auto}.language-control select{max-width:118px}}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}@media(max-width:800px){}
 
 
 /* Editorial article pages - aligned with the InstasavePro site design */
@@ -118,3 +116,11 @@ footer .footer-brand img{filter:none}
 .article-related h3{font-size:15px;margin:20px 0 8px}.rel-links{display:flex;flex-wrap:wrap;gap:8px}.rel-chip{display:inline-block;padding:8px 13px;border:1px solid var(--line);border-radius:999px;background:#fff;font-size:13px;transition:.2s}.rel-chip:hover{border-color:#c8c2fa;transform:translateY(-2px);box-shadow:0 6px 16px #20294410}
 @media(max-width:1000px){.home-media-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.home-media-grid{grid-template-columns:1fr}.related-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.related-cards .tool-card{padding:16px}}
+
+/* download progress */
+.dl-progress{margin:14px 0 4px;text-align:left}.dl-row{display:flex;justify-content:space-between;gap:10px;font-size:13px;font-weight:600;color:#3d4766;margin-bottom:6px}.dl-row b{color:#5945ed}
+.dl-track{height:10px;border-radius:99px;background:#e8e6fb;overflow:hidden}.dl-bar{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#5945ed,#d33fb0);transition:width .25s ease}
+.dl-track.busy .dl-bar{width:38%;animation:dlslide 1.2s ease-in-out infinite}@keyframes dlslide{0%{margin-left:-38%}100%{margin-left:100%}}
+@media(prefers-reduced-motion:reduce){.dl-track.busy .dl-bar{animation:none;width:100%;opacity:.5}}
+
+.coming-soon{text-align:center;padding:34px 24px}.soon-badge{display:inline-block;background:#fff3d6;color:#9a5b00;border-radius:99px;padding:6px 15px;font-size:12px;font-weight:800;letter-spacing:.09em}.coming-soon h3{font-size:24px;margin:16px 0 8px}.coming-soon p{color:#5d6784;margin:0 0 4px}.soon-links{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:18px}

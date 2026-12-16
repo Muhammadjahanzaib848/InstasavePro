@@ -1,14 +1,4 @@
-// Lightweight interface translations. Long-form SEO articles remain in their authored language.
-const languageSelect=document.getElementById('languageSelect');
-const translations={
- en:{nav_reels:'Reels',nav_photo:'Photo',nav_stories:'Stories',nav_carousel:'Carousel',nav_highlights:'Highlights',nav_blog:'Blog',footer_tools:'Download tools',footer_info:'Information',footer_desc:'Free tools for authorized public Instagram media. Not affiliated with Instagram or Meta.',hero_title:'Video Downloader',hero_desc:'Download public Instagram videos and Reels in a few clicks. Paste a video link below—no Instagram login or signup required.',paste_label:'Paste Instagram video URL',download_btn:'Download Video',clear_btn:'Clear',guide_eyebrow:'VIDEO DOWNLOAD GUIDE',guide_title:'Save Instagram videos in a few steps',steps_title:'How to download in 3 steps',step1_title:'Copy the Instagram link',step2_title:'Paste the link into InstasavePro',step3_title:'Download and save'},
- ur:{nav_reels:'ریلز',nav_photo:'تصاویر',nav_stories:'اسٹوریز',nav_carousel:'کیروسل',nav_highlights:'ہائی لائٹس',nav_blog:'بلاگ',footer_tools:'ڈاؤن لوڈ ٹولز',footer_info:'معلومات',footer_desc:'عوامی Instagram مواد کے لیے مفت ٹولز۔ Instagram یا Meta سے وابستہ نہیں۔',hero_title:'ویڈیو ڈاؤنلوڈر',hero_desc:'عوامی Instagram ویڈیوز اور ریلز آسانی سے ڈاؤن لوڈ کریں۔ نیچے لنک پیسٹ کریں۔',paste_label:'Instagram ویڈیو کا لنک پیسٹ کریں',download_btn:'ویڈیو ڈاؤن لوڈ کریں',clear_btn:'صاف کریں',guide_eyebrow:'ویڈیو ڈاؤن لوڈ گائیڈ',guide_title:'چند مراحل میں Instagram ویڈیوز محفوظ کریں',steps_title:'3 مراحل میں ڈاؤن لوڈ کیسے کریں',step1_title:'Instagram لنک کاپی کریں',step2_title:'لنک InstasavePro میں پیسٹ کریں',step3_title:'ڈاؤن لوڈ اور محفوظ کریں'},
- ar:{nav_reels:'ريلز',nav_photo:'الصور',nav_stories:'القصص',nav_carousel:'منشورات متعددة',nav_highlights:'أبرز القصص',nav_blog:'المدونة',footer_tools:'أدوات التنزيل',footer_info:'معلومات',footer_desc:'أدوات مجانية للمحتوى العام المصرح به على Instagram. لسنا تابعين لـ Instagram أو Meta.',hero_title:'تنزيل الفيديو',hero_desc:'نزّل فيديوهات وريلز Instagram العامة بسهولة. الصق الرابط أدناه.',paste_label:'الصق رابط فيديو Instagram',download_btn:'تنزيل الفيديو',clear_btn:'مسح',guide_eyebrow:'دليل تنزيل الفيديو',guide_title:'احفظ فيديوهات Instagram في خطوات بسيطة',steps_title:'كيفية التنزيل في 3 خطوات',step1_title:'انسخ رابط Instagram',step2_title:'الصق الرابط في InstasavePro',step3_title:'نزّل واحفظ'},
- es:{nav_reels:'Reels',nav_photo:'Fotos',nav_stories:'Historias',nav_carousel:'Carrusel',nav_highlights:'Destacados',nav_blog:'Blog',footer_tools:'Herramientas',footer_info:'Información',footer_desc:'Herramientas gratuitas para contenido público autorizado de Instagram. No afiliado a Instagram ni Meta.',hero_title:'Descargador de videos',hero_desc:'Descarga videos y Reels públicos de Instagram fácilmente. Pega el enlace abajo.',paste_label:'Pega el enlace del video de Instagram',download_btn:'Descargar video',clear_btn:'Borrar',guide_eyebrow:'GUÍA DE DESCARGA',guide_title:'Guarda videos de Instagram en unos pasos',steps_title:'Cómo descargar en 3 pasos',step1_title:'Copia el enlace de Instagram',step2_title:'Pega el enlace en InstasavePro',step3_title:'Descarga y guarda'},
- fr:{nav_reels:'Reels',nav_photo:'Photos',nav_stories:'Stories',nav_carousel:'Carrousel',nav_highlights:'À la une',nav_blog:'Blog',footer_tools:'Outils de téléchargement',footer_info:'Informations',footer_desc:'Outils gratuits pour les contenus publics Instagram autorisés. Non affilié à Instagram ou Meta.',hero_title:'Téléchargeur de vidéos',hero_desc:'Téléchargez facilement des vidéos et Reels Instagram publics. Collez le lien ci-dessous.',paste_label:'Collez le lien de la vidéo Instagram',download_btn:'Télécharger la vidéo',clear_btn:'Effacer',guide_eyebrow:'GUIDE DE TÉLÉCHARGEMENT',guide_title:'Enregistrez des vidéos Instagram en quelques étapes',steps_title:'Comment télécharger en 3 étapes',step1_title:'Copiez le lien Instagram',step2_title:'Collez le lien dans InstasavePro',step3_title:'Téléchargez et enregistrez'}
-};
-function setLanguage(code){const dict=translations[code]||translations.en;document.documentElement.lang=code;document.documentElement.dir=['ur','ar'].includes(code)?'rtl':'ltr';document.querySelectorAll('[data-i18n]').forEach(el=>{const key=el.dataset.i18n;if(dict[key])el.textContent=dict[key]});try{localStorage.setItem('instasavepro-language',code)}catch{}}
-if(languageSelect){let saved='en';try{saved=localStorage.getItem('instasavepro-language')||'en'}catch{}if(!translations[saved])saved='en';languageSelect.value=saved;setLanguage(saved);languageSelect.addEventListener('change',()=>setLanguage(languageSelect.value));}
+try{localStorage.removeItem('instasavepro-language')}catch{}
 const menu=document.getElementById('menuBtn'),nav=document.getElementById('navLinks');if(menu&&nav)menu.addEventListener('click',()=>{const open=nav.classList.toggle('open');menu.setAttribute('aria-expanded',String(open))});document.querySelectorAll('.tab').forEach(tab=>tab.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));tab.classList.add('active')}));const form=document.getElementById('downloadForm');
 if(form){
   const input=document.getElementById('mediaUrl');
@@ -27,27 +17,39 @@ if(form){
     });
   }
 
+  const prog=document.createElement('div');prog.className='dl-progress';prog.hidden=true;
+  prog.innerHTML='<div class="dl-row"><span id="dlStage" aria-live="polite"></span><b id="dlPct"></b></div><div class="dl-track" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div class="dl-bar" id="dlBar"></div></div>';
+  (status||form).insertAdjacentElement(status?'beforebegin':'beforeend',prog);
+  const stage=prog.querySelector('#dlStage'),pct=prog.querySelector('#dlPct'),bar=prog.querySelector('#dlBar'),track=prog.querySelector('.dl-track');
+  const mb=n=>(n/1048576).toFixed(1)+' MB';
+  const show=(text,p)=>{prog.hidden=false;stage.textContent=text;if(p==null){track.classList.add('busy');bar.style.width='';pct.textContent='';track.removeAttribute('aria-valuenow');}else{track.classList.remove('busy');const v=Math.max(0,Math.min(100,Math.round(p)));bar.style.width=v+'%';pct.textContent=v+'%';track.setAttribute('aria-valuenow',v);}};
   form.addEventListener('submit',async e=>{
     e.preventDefault();
     const url=input?.value.trim()||'';
     if(!url)return;
-    if(status){status.classList.remove('error');status.textContent='Checking the public Instagram link. This can take a moment…';}
+    if(status){status.classList.remove('error');status.textContent='';}
     if(btn){btn.disabled=true;btn.textContent='Processing…';}
-    try{
-      const res=await fetch('/api/download',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url})});
-      if(!res.ok){let message='Unable to download this post.';try{message=(await res.json()).detail||message;}catch{}throw Error(message);}
-      const blob=await res.blob();
-      const disposition=res.headers.get('content-disposition')||'';
-      const match=disposition.match(/filename\*?=(?:UTF-8''|\")?([^;\"]+)/i);
-      let filename=match?decodeURIComponent(match[1].replace(/\"/g,'')):'instasave-video';
-      const link=document.createElement('a'),href=URL.createObjectURL(blob);
+    const t0=Date.now();show('Processing your link… 0s',null);
+    const timer=setInterval(()=>{if(track.classList.contains('busy'))stage.textContent='Processing your link… '+Math.floor((Date.now()-t0)/1000)+'s'},1000);
+    const xhr=new XMLHttpRequest();
+    xhr.open('POST','/api/download');xhr.responseType='blob';xhr.setRequestHeader('Content-Type','application/json');
+    const finish=()=>{clearInterval(timer);if(btn){btn.disabled=false;btn.textContent=defaultLabel;}};
+    const fail=msg=>{finish();prog.hidden=true;if(status){status.classList.add('error');status.textContent=msg||'Download failed. Try another public link.';}};
+    xhr.onreadystatechange=()=>{if(xhr.readyState===2&&xhr.status===200)show('Downloading… 0%',0)};
+    xhr.onprogress=ev=>{if(xhr.status!==200)return;if(ev.lengthComputable&&ev.total)show('Downloading… '+mb(ev.loaded)+' of '+mb(ev.total),ev.loaded/ev.total*100);else show('Downloading… '+mb(ev.loaded),null)};
+    xhr.onerror=()=>fail('Network error. Check your connection and try again.');
+    xhr.ontimeout=()=>fail('The request took too long. Please try again.');
+    xhr.onload=async()=>{
+      if(xhr.status!==200){let m='Unable to download this link.';try{m=JSON.parse(await xhr.response.text()).detail||m}catch{}return fail(m);}
+      show('Saving file…',100);
+      const disposition=xhr.getResponseHeader('content-disposition')||'';
+      const match=disposition.match(/filename\*?=(?:UTF-8''|")?([^;"]+)/i);
+      const filename=match?decodeURIComponent(match[1].replace(/"/g,'')):'instasave-download';
+      const link=document.createElement('a'),href=URL.createObjectURL(xhr.response);
       link.href=href;link.download=filename;document.body.appendChild(link);link.click();link.remove();
       setTimeout(()=>URL.revokeObjectURL(href),30000);
-      if(status)status.textContent='Download initiated. Check your Downloads folder.';
-    }catch(err){
-      if(status){status.classList.add('error');status.textContent=err.message||'Download failed. Try another public video link.';}
-    }finally{
-      if(btn){btn.disabled=false;btn.textContent=defaultLabel;}
-    }
+      finish();show('Done ✓ Check your Downloads folder.',100);
+    };
+    xhr.send(JSON.stringify({url}));
   });
 }

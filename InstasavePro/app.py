@@ -12,7 +12,11 @@ import yt_dlp
 
 ROOT=Path(__file__).parent
 load_dotenv(ROOT/'.env')
+import logging
+log=logging.getLogger('uvicorn.error')
+COMING_SOON={x.strip().lower() for x in os.getenv('COMING_SOON_PAGES','story,highlights').split(',') if x.strip()}  # set COMING_SOON_PAGES=none to enable every tool
 IGRAM_API_KEY=os.getenv('IGRAM_API_KEY','').strip()
+log.warning('IGRAM_API_KEY is %s',('set (%d chars)'%len(IGRAM_API_KEY)) if IGRAM_API_KEY else 'NOT SET')
 IGRAM_API_BASE='https://api.igramapi.com'
 DOMAIN=os.getenv('SITE_URL','http://localhost:8000').rstrip('/')
 CONTACT=os.getenv('SUPPORT_EMAIL','support@example.com')
@@ -285,7 +289,7 @@ def old_video_landing():
 def landing(kind:str,request:Request):
  if kind not in PAGES:raise HTTPException(404)
  title,desc,heading,explanation=PAGES[kind]
- return templates.TemplateResponse(request=request,name='landing.html',context=context(request,title=title,description=desc,heading=heading,explanation=explanation,kind=kind))
+ return templates.TemplateResponse(request=request,name='landing.html',context=context(request,coming_soon=(kind in COMING_SOON),soon_kinds=COMING_SOON,title=title,description=desc,heading=heading,explanation=explanation,kind=kind))
 @app.get('/blog',response_class=HTMLResponse)
 def blog(request:Request):return templates.TemplateResponse(request=request,name='blog.html',context=context(request,title='Instagram Downloading Guides',description='Helpful Instagram downloading tutorials, troubleshooting and copyright information.'))
 @app.get('/blog/{slug}',response_class=HTMLResponse)
@@ -396,6 +400,33 @@ def _download_from_igram(media_url, media_type, work, index, audio_url=None):
   raise HTTPException(502,'IGramAPI created a download link, but the media file could not be retrieved.')
 
 
+def _collect_items(data):
+ """Story / Highlight / unknown shapes: collect media from any list of items in the response."""
+ found=[]
+ def pick(e):
+  fm=(e.get('formats') or [{}])
+  url=e.get('video_url') or e.get('image_url') or e.get('url') or e.get('download_url') or (fm[0].get('url') if isinstance(fm[0],dict) else None)
+  if not isinstance(url,str) or not url.startswith('https://'):return None
+  t=str(e.get('type') or e.get('media_type') or '').lower()
+  video='video' in t or 'reel' in t or '.mp4' in url.split('?')[0].lower() or bool(e.get('video_url'))
+  return ('video' if video else 'image',url,e.get('audio_url'))
+ for key in ('slides','items','stories','media','highlight_items'):
+  lst=data.get(key)
+  if isinstance(lst,list):
+   for e in lst:
+    if isinstance(e,dict):
+     it=pick(e)
+     if it:found.append(it)
+   if found:break
+ if not found:
+  it=pick(data)
+  if it:found.append(it)
+ log.info('IGramAPI generic extraction: keys=%s items=%d',sorted(data.keys()) if isinstance(data,dict) else type(data),len(found))
+ if not found:
+  raise HTTPException(422,'IGramAPI did not return downloadable media for this link. The Story may have expired, or the account may be private.')
+ return found[:40]
+
+
 def _download_with_igram(url, work):
  try:
   response=requests.get(IGRAM_API_BASE+'/v1/media',headers=_igram_headers(),params={'url':url},timeout=(10,45))
@@ -429,7 +460,8 @@ def _download_with_igram(url, work):
   media_url=best.get('url') or data.get('video_url')
   if media_url: items.append(('video',media_url,best.get('audio_url')))
  else:
-  raise HTTPException(422,'This link type is not supported by IGramAPI post and Reel endpoint. Story and Highlight downloads need a different API plan or method.')
+  items=_collect_items(data)
+
  if not items:
   raise HTTPException(422,'IGramAPI found the post but did not return downloadable media.')
  files=[]
@@ -465,15 +497,29 @@ def download(payload:dict):
   # IGramAPI supports public posts, Reels and carousels on its standard/free endpoints.
   # Story/Highlight URLs remain on the existing extractor because IGramAPI lists those APIs as paid.
   is_story='/stories/' in urlparse(url).path
-  if IGRAM_API_KEY and not is_story:
-   result=_download_with_igram(url,work)
+  if is_story and COMING_SOON & {'story','highlights'}:
+   raise HTTPException(503,'Story and Highlight downloads are coming soon. Please try Video, Reels, Photo or Carousel.')
+  method='igramapi' if IGRAM_API_KEY else 'yt-dlp'
+  log.info('DOWNLOAD start method=%s story=%s url=%s',method,is_story,url)
+  if method=='igramapi':
+   try:
+    result=_download_with_igram(url,work)
+   except HTTPException as ig_err:
+    if not is_story:raise
+    log.warning('IGramAPI story/highlight failed status=%s detail=%s; trying yt-dlp',ig_err.status_code,ig_err.detail)
+    alt=work/'yt';alt.mkdir(exist_ok=True)
+    try:result=_download_with_ytdlp(url,alt)
+    except Exception:
+     log.exception('yt-dlp fallback also failed');raise ig_err
   else:
    result=_download_with_ytdlp(url,work)
   return FileResponse(result,filename=result.name,media_type='application/zip' if result.suffix=='.zip' else 'application/octet-stream',background=BackgroundTask(shutil.rmtree,work,ignore_errors=True))
- except HTTPException:
+ except HTTPException as e:
+  log.warning('DOWNLOAD failed status=%s detail=%s url=%s',e.status_code,e.detail,url)
   shutil.rmtree(work,ignore_errors=True)
   raise
  except Exception:
+  log.exception('DOWNLOAD crashed method=%s url=%s',locals().get('method'),url)
   shutil.rmtree(work,ignore_errors=True)
   raise HTTPException(422,'Could not access downloadable public media for this link. Check that the post is public and still available, then try again.')
 
