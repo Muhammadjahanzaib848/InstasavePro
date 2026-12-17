@@ -286,9 +286,9 @@ def old_video_landing():
 def landing(kind:str,request:Request):
  if kind not in PAGES:raise HTTPException(404)
  title,desc,heading,explanation=PAGES[kind]
- return templates.TemplateResponse(request=request,name='landing.html',context=context(request,coming_soon=(kind in COMING_SOON),soon_kinds=COMING_SOON,title=title,description=desc,heading=heading,explanation=explanation,kind=kind))
+ return templates.TemplateResponse(request=request,name='landing.html',context=context(request,coming_soon=(kind in COMING_SOON),soon_kinds=COMING_SOON,title=title,description=desc,heading=heading,explanation=explanation,kind=kind,og_image=MEDIA_CARDS[kind][0]['image']))
 @app.get('/blog',response_class=HTMLResponse)
-def blog(request:Request):return templates.TemplateResponse(request=request,name='blog.html',context=context(request,title='Instagram Downloading Guides',description='Helpful Instagram downloading tutorials, troubleshooting and copyright information.'))
+def blog(request:Request):return templates.TemplateResponse(request=request,name='blog.html',context=context(request,title='Instagram Downloading Guides',description='Helpful Instagram downloading tutorials, troubleshooting and copyright information.',og_image=ARTICLE_IMAGES[0]))
 @app.get('/blog/{slug}',response_class=HTMLResponse)
 def article(slug:str,request:Request):
  if slug not in ARTICLES:raise HTTPException(404)
@@ -526,7 +526,7 @@ def robots():return PlainTextResponse(f'User-agent: *\nAllow: /\nDisallow: /api/
 def sitemap():
  from xml.sax.saxutils import escape
  paths=['/','/blog']+[f'/instagram-{k}-downloader' for k in PAGES]+[f'/blog/{s}' for s in ARTICLES]+[f'/{s}' for s in LEGAL]
- return PlainTextResponse('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join(f'<url><loc>{escape(DOMAIN+p)}</loc></url>' for p in paths)+'</urlset>',media_type='application/xml')
+ return PlainTextResponse('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join(f'<url><loc>{escape(DOMAIN+p)}</loc><lastmod>2026-12-17</lastmod></url>' for p in paths)+'</urlset>',media_type='application/xml')
 @app.get('/ads.txt')
 def ads():
  return PlainTextResponse(f'google.com, {ADS_ID}, DIRECT, f08c47fec0942fa0\n' if re.fullmatch(r'pub-\d+',ADS_ID) else '# Configure ADSENSE_PUBLISHER_ID after approval.\n')
