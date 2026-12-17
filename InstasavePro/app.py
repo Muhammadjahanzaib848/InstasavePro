@@ -26,10 +26,10 @@ app=FastAPI(title=APP_NAME,docs_url=None,redoc_url=None)
 app.mount('/static',StaticFiles(directory=ROOT/'static'),name='static')
 templates=Jinja2Templates(directory=ROOT/'templates')
 PAGES={
- 'reels':('Instagram Reels Downloader','Save public Instagram Reels using a simple, browser-based tool. Paste a Reel link to get started.','Download Instagram Reels','Copy a public Instagram Reel URL, paste it in the tool, and select Download. Availability depends on Instagram access and the post’s permissions.'),
- 'photo':('Instagram Photo Downloader','Save publicly accessible Instagram photos using their post URL.','Download Instagram Photos','Paste a public post URL. Depending on the post type, the service attempts to find a downloadable photo or media file.'),
- 'story':('Instagram Story Downloader','Try to save public Instagram Stories that are still available.','Download Instagram Stories','Stories can expire and may require authentication. Our service does not bypass private-account restrictions.'),
- 'carousel':('Instagram Carousel Downloader','Save photos and videos from a publicly accessible Instagram carousel post.','Download Instagram Carousel Posts','Copy the link to a public multi-item post, paste it below, and download the media that the source makes available. Multiple extracted items may be delivered together as a ZIP file.'),
+ 'reels':('Instagram Reels Downloader','Download public Instagram Reels in HD for free with InstasavePro. Paste the Reel link, save the video to your device. No login, no sign-up, no watermark.','Download Instagram Reels','Copy a public Instagram Reel URL, paste it in the tool, and select Download. Availability depends on Instagram access and the post’s permissions.'),
+ 'photo':('Instagram Photo Downloader','Download public Instagram photos in full quality for free. Paste the post link and save the picture to your phone or PC. No login or sign-up required.','Download Instagram Photos','Paste a public post URL. Depending on the post type, the service attempts to find a downloadable photo or media file.'),
+ 'story':('Instagram Story Downloader','Download public Instagram Stories before they expire. Paste the Story link and save photos and videos in HD for free. No login, no sign-up, no watermark.','Download Instagram Stories','Stories can expire and may require authentication. Our service does not bypass private-account restrictions.'),
+ 'carousel':('Instagram Carousel Downloader','Download Instagram carousel posts online for free. Save every photo and video from a public multi-slide post in HD, together in one ZIP. No login needed.','Download Instagram Carousel Posts','Copy the link to a public multi-item post, paste it below, and download the media that the source makes available. Multiple extracted items may be delivered together as a ZIP file.'),
  'highlights':('Instagram Highlights Downloader','A dedicated guide and link tool for Instagram Highlight stories. Availability depends on public access and Instagram restrictions.','Download Instagram Highlights','Open the public Highlight or its individual Story, copy a supported Instagram Story link, and paste it below. Some Highlights require authentication or are not exposed to public extractors, so downloads are not guaranteed.'),
 }
 ARTICLES={}  # blogs are loaded from content/articles/index.json (max MAX_ARTICLES)
@@ -277,7 +277,7 @@ def context(request,**extra):
  return {'request':request,'site_url':DOMAIN,'support_email':CONTACT,'ads_id':ADS_ID,'pages':PAGES,'articles':ARTICLES,'media_cards':MEDIA_CARDS,'article_images':ARTICLE_IMAGES,'page_faqs':PAGE_FAQS,'page_steps':PAGE_STEPS,'page_content':PAGE_CONTENT,'home_content':HOME_CONTENT,'article_extra':ARTICLE_EXTRA,**extra}
 
 @app.get('/',response_class=HTMLResponse)
-def home(request:Request):return templates.TemplateResponse(request=request,name='home.html',context=context(request,title='Instagram Video Downloader – Download Videos & Reels in HD',description='Download publicly accessible Instagram videos and Reels online with InstasavePro. Free, fast, and no Instagram login required.'))
+def home(request:Request):return templates.TemplateResponse(request=request,name='home.html',context=context(request,title='Download Instagram Videos & Reels in HD',description='Download publicly accessible Instagram videos and Reels online with InstasavePro. Free, fast, and no Instagram login required.'))
 @app.get('/instagram-video-downloader')
 def old_video_landing():
  return RedirectResponse(url='/',status_code=301)
@@ -288,7 +288,7 @@ def landing(kind:str,request:Request):
  title,desc,heading,explanation=PAGES[kind]
  return templates.TemplateResponse(request=request,name='landing.html',context=context(request,coming_soon=(kind in COMING_SOON),soon_kinds=COMING_SOON,title=title,description=desc,heading=heading,explanation=explanation,kind=kind,og_image=MEDIA_CARDS[kind][0]['image']))
 @app.get('/blog',response_class=HTMLResponse)
-def blog(request:Request):return templates.TemplateResponse(request=request,name='blog.html',context=context(request,title='Instagram Downloading Guides',description='Helpful Instagram downloading tutorials, troubleshooting and copyright information.',og_image=ARTICLE_IMAGES[0]))
+def blog(request:Request):return templates.TemplateResponse(request=request,name='blog.html',context=context(request,title='Instagram Downloading Guides',description='Instagram downloading guides and tutorials: how to save Reels, Stories, Highlights and carousel posts, plus troubleshooting, quality and copyright tips.',og_image=ARTICLE_IMAGES[0]))
 @app.get('/blog/{slug}',response_class=HTMLResponse)
 def article(slug:str,request:Request):
  if slug not in ARTICLES:raise HTTPException(404)
