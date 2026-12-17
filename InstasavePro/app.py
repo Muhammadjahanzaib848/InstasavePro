@@ -70,12 +70,9 @@ MEDIA_CARDS = {
  ],
 }
 ARTICLE_IMAGES = [
- 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=900&q=80',
- 'https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=900&q=80',
- 'https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=900&q=80',
- 'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=900&q=80',
- 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=900&q=80',
- 'https://images.unsplash.com/photo-1511818966892-d7d671e672a2?auto=format&fit=crop&w=900&q=80',
+ '/static/images/blog/instagram-growth-2026-guide.webp',
+ '/static/images/blog/download-instagram-highlights-without-login.webp',
+ '/static/images/blog/download-instagram-carousel-posts-online-free.webp',
 ]
 
 PAGE_STEPS = {
