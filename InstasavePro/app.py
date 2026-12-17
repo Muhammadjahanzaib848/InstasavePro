@@ -39,34 +39,34 @@ MAX_ARTICLES=5
 # they are illustrative stock photography, not scraped Instagram posts.
 MEDIA_CARDS = {
  'reels': [
-  {'title':'Creator moments','tag':'REEL STYLE','desc':'Vertical lifestyle frames that suit short-form storytelling.','image':'/static/images/tools/instagram-reels-creator-moments.webp','alt':'Content creator filming an Instagram Reel with a smartphone and ring light'},
-  {'title':'Travel highlights','tag':'REEL STYLE','desc':'A scenic, vertical-first look for travel clips.','image':'/static/images/tools/instagram-reels-travel-highlights.webp','alt':'Vertical travel Reel scene of a mountain lake at sunset'},
-  {'title':'Everyday creativity','tag':'REEL STYLE','desc':'A clean visual example for creator-led content.','image':'/static/images/tools/instagram-reels-everyday-creativity.webp','alt':'Creator filming everyday Instagram Reel content at a desk'},
+  {'title':'Creator moments','tag':'REEL STYLE','desc':'Vertical lifestyle frames that suit short-form storytelling.','image':'/static/images/tools/instagram-reels-creator-moments.webp','alt':'Smartphone recording an Instagram Reel with camera interface and ring light'},
+  {'title':'Travel highlights','tag':'REEL STYLE','desc':'A scenic, vertical-first look for travel clips.','image':'/static/images/tools/instagram-reels-travel-highlights.webp','alt':'Smartphone playing a travel Instagram Reel ready to download'},
+  {'title':'Everyday creativity','tag':'REEL STYLE','desc':'A clean visual example for creator-led content.','image':'/static/images/tools/instagram-reels-everyday-creativity.webp','alt':'Smartphone on tripod filming everyday Instagram Reel content'},
  ],
  'video': [
-  {'title':'Outdoor action','tag':'VIDEO','desc':'Wide-frame imagery for standard video posts.','image':'/static/images/tools/instagram-video-outdoor-action.webp','alt':'Outdoor adventure Instagram video of a hiker on a mountain ridge'},
-  {'title':'City stories','tag':'VIDEO','desc':'Urban scenes suited to longer visual updates.','image':'/static/images/tools/instagram-video-city-stories.webp','alt':'City skyline at dusk in a wide Instagram video frame'},
-  {'title':'Food in motion','tag':'VIDEO','desc':'A food and lifestyle example for video creators.','image':'/static/images/tools/instagram-video-food-in-motion.webp','alt':'Fresh food preparation in an Instagram cooking video'},
+  {'title':'Outdoor action','tag':'VIDEO','desc':'Wide-frame imagery for standard video posts.','image':'/static/images/tools/instagram-video-outdoor-action.webp','alt':'Smartphone playing an outdoor Instagram video ready to download'},
+  {'title':'City stories','tag':'VIDEO','desc':'Urban scenes suited to longer visual updates.','image':'/static/images/tools/instagram-video-city-stories.webp','alt':'Smartphone playing a city Instagram video at dusk'},
+  {'title':'Food in motion','tag':'VIDEO','desc':'A food and lifestyle example for video creators.','image':'/static/images/tools/instagram-video-food-in-motion.webp','alt':'Smartphone playing an Instagram cooking video in a kitchen'},
  ],
  'photo': [
-  {'title':'Portrait photography','tag':'PHOTO','desc':'Single-image inspiration with a portrait crop.','image':'/static/images/tools/instagram-photo-portrait-photography.webp','alt':'Portrait photography example for an Instagram photo post'},
-  {'title':'Food and detail','tag':'PHOTO','desc':'Bright editorial photography for everyday posts.','image':'/static/images/tools/instagram-photo-food-and-detail.webp','alt':'Bright editorial food photography for an Instagram photo'},
-  {'title':'Architecture','tag':'PHOTO','desc':'Clean lines and travel photography.','image':'/static/images/tools/instagram-photo-architecture.webp','alt':'Modern architecture travel photo for Instagram'},
+  {'title':'Portrait photography','tag':'PHOTO','desc':'Single-image inspiration with a portrait crop.','image':'/static/images/tools/instagram-photo-portrait-photography.webp','alt':'Smartphone showing an Instagram portrait photo post to download'},
+  {'title':'Food and detail','tag':'PHOTO','desc':'Bright editorial photography for everyday posts.','image':'/static/images/tools/instagram-photo-food-and-detail.webp','alt':'Smartphone showing an Instagram food photo post'},
+  {'title':'Architecture','tag':'PHOTO','desc':'Clean lines and travel photography.','image':'/static/images/tools/instagram-photo-architecture.webp','alt':'Smartphone showing an Instagram architecture photo post'},
  ],
  'story': [
-  {'title':'Daily moments','tag':'STORY','desc':'Portrait-first imagery in a mobile-friendly frame.','image':'/static/images/tools/instagram-story-daily-moments.webp','alt':'Daily moments Instagram Story of morning coffee by a window'},
-  {'title':'Weekend escape','tag':'STORY','desc':'A vertical travel moment for story-style updates.','image':'/static/images/tools/instagram-story-weekend-escape.webp','alt':'Weekend escape Instagram Story of a lake and mountain sunrise'},
-  {'title':'Coffee break','tag':'STORY','desc':'A simple everyday scene with a warm editorial feel.','image':'/static/images/tools/instagram-story-coffee-break.webp','alt':'Coffee break Instagram Story with latte art at a cafe'},
+  {'title':'Daily moments','tag':'STORY','desc':'Portrait-first imagery in a mobile-friendly frame.','image':'/static/images/tools/instagram-story-daily-moments.webp','alt':'Smartphone showing an Instagram Story viewer with daily moments'},
+  {'title':'Weekend escape','tag':'STORY','desc':'A vertical travel moment for story-style updates.','image':'/static/images/tools/instagram-story-weekend-escape.webp','alt':'Smartphone showing a travel Instagram Story to download'},
+  {'title':'Coffee break','tag':'STORY','desc':'A simple everyday scene with a warm editorial feel.','image':'/static/images/tools/instagram-story-coffee-break.webp','alt':'Smartphone showing a coffee break Instagram Story'},
  ],
  'carousel': [
-  {'title':'Travel carousel','tag':'MULTI-POST','desc':'A set of moments presented as one swipeable post.','image':'/static/images/tools/instagram-carousel-travel-carousel.webp','alt':'Travel Instagram carousel post of a coastal town','mini_images':['/static/images/tools/instagram-story-weekend-escape.webp','/static/images/tools/instagram-photo-architecture.webp']},
-  {'title':'Food collection','tag':'MULTI-POST','desc':'Multiple details and dishes grouped in a single post.','image':'/static/images/tools/instagram-carousel-food-collection.webp','alt':'Food collection Instagram carousel post with multiple dishes','mini_images':['/static/images/tools/instagram-video-food-in-motion.webp','/static/images/tools/instagram-photo-food-and-detail.webp']},
-  {'title':'City collection','tag':'MULTI-POST','desc':'A few angles from one destination in a single swipe.','image':'/static/images/tools/instagram-carousel-city-collection.webp','alt':'City collection Instagram carousel post of an old city street','mini_images':['/static/images/tools/instagram-video-city-stories.webp','/static/images/tools/instagram-photo-architecture.webp']},
+  {'title':'Travel carousel','tag':'MULTI-POST','desc':'A set of moments presented as one swipeable post.','image':'/static/images/tools/instagram-carousel-travel-carousel.webp','alt':'Smartphone showing a travel Instagram carousel post with swipe dots','mini_images':['/static/images/tools/instagram-story-weekend-escape.webp','/static/images/tools/instagram-photo-architecture.webp']},
+  {'title':'Food collection','tag':'MULTI-POST','desc':'Multiple details and dishes grouped in a single post.','image':'/static/images/tools/instagram-carousel-food-collection.webp','alt':'Smartphone swiping a food Instagram carousel post','mini_images':['/static/images/tools/instagram-video-food-in-motion.webp','/static/images/tools/instagram-photo-food-and-detail.webp']},
+  {'title':'City collection','tag':'MULTI-POST','desc':'A few angles from one destination in a single swipe.','image':'/static/images/tools/instagram-carousel-city-collection.webp','alt':'Smartphone showing a city Instagram carousel post','mini_images':['/static/images/tools/instagram-video-city-stories.webp','/static/images/tools/instagram-photo-architecture.webp']},
  ],
  'highlights': [
-  {'title':'Travel memories','tag':'HIGHLIGHT','desc':'A vertical travel-story preview for saved moments.','image':'/static/images/tools/instagram-highlights-travel-memories.webp','alt':'Travel memories Instagram Highlight of a mountain lake at sunset'},
-  {'title':'Everyday stories','tag':'HIGHLIGHT','desc':'A lifestyle example for a collection of saved Stories.','image':'/static/images/tools/instagram-highlights-everyday-stories.webp','alt':'Everyday stories Instagram Highlight lifestyle portrait'},
-  {'title':'Coffee moments','tag':'HIGHLIGHT','desc':'An editorial image for a daily moments Highlight.','image':'/static/images/tools/instagram-highlights-coffee-moments.webp','alt':'Coffee moments Instagram Highlight with morning coffee by a window'},
+  {'title':'Travel memories','tag':'HIGHLIGHT','desc':'A vertical travel-story preview for saved moments.','image':'/static/images/tools/instagram-highlights-travel-memories.webp','alt':'Smartphone showing Instagram Highlight covers and travel highlight'},
+  {'title':'Everyday stories','tag':'HIGHLIGHT','desc':'A lifestyle example for a collection of saved Stories.','image':'/static/images/tools/instagram-highlights-everyday-stories.webp','alt':'Smartphone showing everyday Instagram Highlights'},
+  {'title':'Coffee moments','tag':'HIGHLIGHT','desc':'An editorial image for a daily moments Highlight.','image':'/static/images/tools/instagram-highlights-coffee-moments.webp','alt':'Smartphone showing coffee Instagram Highlight moments'},
  ],
 }
 ARTICLE_IMAGES = [
