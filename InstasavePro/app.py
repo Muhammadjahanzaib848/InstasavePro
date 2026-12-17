@@ -39,34 +39,34 @@ MAX_ARTICLES=5
 # they are illustrative stock photography, not scraped Instagram posts.
 MEDIA_CARDS = {
  'reels': [
-  {'title':'Creator moments','tag':'REEL STYLE','desc':'Vertical lifestyle frames that suit short-form storytelling.','image':'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=760&q=82','alt':'Portrait lifestyle photography'},
-  {'title':'Travel highlights','tag':'REEL STYLE','desc':'A scenic, vertical-first look for travel clips.','image':'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=760&q=82','alt':'Mountain and landscape travel scene'},
-  {'title':'Everyday creativity','tag':'REEL STYLE','desc':'A clean visual example for creator-led content.','image':'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=760&q=82','alt':'Lifestyle portrait in natural light'},
+  {'title':'Creator moments','tag':'REEL STYLE','desc':'Vertical lifestyle frames that suit short-form storytelling.','image':'/static/images/tools/instagram-reels-creator-moments.webp','alt':'Content creator filming an Instagram Reel with a smartphone and ring light'},
+  {'title':'Travel highlights','tag':'REEL STYLE','desc':'A scenic, vertical-first look for travel clips.','image':'/static/images/tools/instagram-reels-travel-highlights.webp','alt':'Vertical travel Reel scene of a mountain lake at sunset'},
+  {'title':'Everyday creativity','tag':'REEL STYLE','desc':'A clean visual example for creator-led content.','image':'/static/images/tools/instagram-reels-everyday-creativity.webp','alt':'Creator filming everyday Instagram Reel content at a desk'},
  ],
  'video': [
-  {'title':'Outdoor action','tag':'VIDEO','desc':'Wide-frame imagery for standard video posts.','image':'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=900&q=82','alt':'Outdoor lifestyle portrait'},
-  {'title':'City stories','tag':'VIDEO','desc':'Urban scenes suited to longer visual updates.','image':'https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=900&q=82','alt':'City skyline at dusk'},
-  {'title':'Food in motion','tag':'VIDEO','desc':'A food and lifestyle example for video creators.','image':'https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=900&q=82','alt':'Fresh food preparation'},
+  {'title':'Outdoor action','tag':'VIDEO','desc':'Wide-frame imagery for standard video posts.','image':'/static/images/tools/instagram-video-outdoor-action.webp','alt':'Outdoor adventure Instagram video of a hiker on a mountain ridge'},
+  {'title':'City stories','tag':'VIDEO','desc':'Urban scenes suited to longer visual updates.','image':'/static/images/tools/instagram-video-city-stories.webp','alt':'City skyline at dusk in a wide Instagram video frame'},
+  {'title':'Food in motion','tag':'VIDEO','desc':'A food and lifestyle example for video creators.','image':'/static/images/tools/instagram-video-food-in-motion.webp','alt':'Fresh food preparation in an Instagram cooking video'},
  ],
  'photo': [
-  {'title':'Portrait photography','tag':'PHOTO','desc':'Single-image inspiration with a portrait crop.','image':'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=760&q=82','alt':'Portrait photography'},
-  {'title':'Food and detail','tag':'PHOTO','desc':'Bright editorial photography for everyday posts.','image':'https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=760&q=82','alt':'Healthy food bowl'},
-  {'title':'Architecture','tag':'PHOTO','desc':'Clean lines and travel photography.','image':'https://images.unsplash.com/photo-1511818966892-d7d671e672a2?auto=format&fit=crop&w=760&q=82','alt':'Modern architecture'},
+  {'title':'Portrait photography','tag':'PHOTO','desc':'Single-image inspiration with a portrait crop.','image':'/static/images/tools/instagram-photo-portrait-photography.webp','alt':'Portrait photography example for an Instagram photo post'},
+  {'title':'Food and detail','tag':'PHOTO','desc':'Bright editorial photography for everyday posts.','image':'/static/images/tools/instagram-photo-food-and-detail.webp','alt':'Bright editorial food photography for an Instagram photo'},
+  {'title':'Architecture','tag':'PHOTO','desc':'Clean lines and travel photography.','image':'/static/images/tools/instagram-photo-architecture.webp','alt':'Modern architecture travel photo for Instagram'},
  ],
  'story': [
-  {'title':'Daily moments','tag':'STORY','desc':'Portrait-first imagery in a mobile-friendly frame.','image':'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=760&q=82','alt':'Woman in a natural lifestyle portrait'},
-  {'title':'Weekend escape','tag':'STORY','desc':'A vertical travel moment for story-style updates.','image':'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=760&q=82','alt':'Lake and mountain travel landscape'},
-  {'title':'Coffee break','tag':'STORY','desc':'A simple everyday scene with a warm editorial feel.','image':'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=760&q=82','alt':'Coffee cup on a table'},
+  {'title':'Daily moments','tag':'STORY','desc':'Portrait-first imagery in a mobile-friendly frame.','image':'/static/images/tools/instagram-story-daily-moments.webp','alt':'Daily moments Instagram Story of morning coffee by a window'},
+  {'title':'Weekend escape','tag':'STORY','desc':'A vertical travel moment for story-style updates.','image':'/static/images/tools/instagram-story-weekend-escape.webp','alt':'Weekend escape Instagram Story of a lake and mountain sunrise'},
+  {'title':'Coffee break','tag':'STORY','desc':'A simple everyday scene with a warm editorial feel.','image':'/static/images/tools/instagram-story-coffee-break.webp','alt':'Coffee break Instagram Story with latte art at a cafe'},
  ],
  'carousel': [
-  {'title':'Travel carousel','tag':'MULTI-POST','desc':'A set of moments presented as one swipeable post.','image':'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=760&q=82','alt':'Travel landscape','mini_images':['https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=260&q=75','https://images.unsplash.com/photo-1511818966892-d7d671e672a2?auto=format&fit=crop&w=260&q=75']},
-  {'title':'Food collection','tag':'MULTI-POST','desc':'Multiple details and dishes grouped in a single post.','image':'https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=760&q=82','alt':'Healthy food selection','mini_images':['https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=260&q=75','https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=260&q=75']},
-  {'title':'City collection','tag':'MULTI-POST','desc':'A few angles from one destination in a single swipe.','image':'https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=760&q=82','alt':'City skyline','mini_images':['https://images.unsplash.com/photo-1511818966892-d7d671e672a2?auto=format&fit=crop&w=260&q=75','https://images.unsplash.com/photo-1480714378408-67cf0d13bc1b?auto=format&fit=crop&w=260&q=75']},
+  {'title':'Travel carousel','tag':'MULTI-POST','desc':'A set of moments presented as one swipeable post.','image':'/static/images/tools/instagram-carousel-travel-carousel.webp','alt':'Travel Instagram carousel post of a coastal town','mini_images':['/static/images/tools/instagram-story-weekend-escape.webp','/static/images/tools/instagram-photo-architecture.webp']},
+  {'title':'Food collection','tag':'MULTI-POST','desc':'Multiple details and dishes grouped in a single post.','image':'/static/images/tools/instagram-carousel-food-collection.webp','alt':'Food collection Instagram carousel post with multiple dishes','mini_images':['/static/images/tools/instagram-video-food-in-motion.webp','/static/images/tools/instagram-photo-food-and-detail.webp']},
+  {'title':'City collection','tag':'MULTI-POST','desc':'A few angles from one destination in a single swipe.','image':'/static/images/tools/instagram-carousel-city-collection.webp','alt':'City collection Instagram carousel post of an old city street','mini_images':['/static/images/tools/instagram-video-city-stories.webp','/static/images/tools/instagram-photo-architecture.webp']},
  ],
  'highlights': [
-  {'title':'Travel memories','tag':'HIGHLIGHT','desc':'A vertical travel-story preview for saved moments.','image':'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=760&q=82','alt':'Mountain lake travel landscape'},
-  {'title':'Everyday stories','tag':'HIGHLIGHT','desc':'A lifestyle example for a collection of saved Stories.','image':'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=760&q=82','alt':'Lifestyle portrait'},
-  {'title':'Coffee moments','tag':'HIGHLIGHT','desc':'An editorial image for a daily moments Highlight.','image':'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=760&q=82','alt':'Coffee on a table'},
+  {'title':'Travel memories','tag':'HIGHLIGHT','desc':'A vertical travel-story preview for saved moments.','image':'/static/images/tools/instagram-highlights-travel-memories.webp','alt':'Travel memories Instagram Highlight of a mountain lake at sunset'},
+  {'title':'Everyday stories','tag':'HIGHLIGHT','desc':'A lifestyle example for a collection of saved Stories.','image':'/static/images/tools/instagram-highlights-everyday-stories.webp','alt':'Everyday stories Instagram Highlight lifestyle portrait'},
+  {'title':'Coffee moments','tag':'HIGHLIGHT','desc':'An editorial image for a daily moments Highlight.','image':'/static/images/tools/instagram-highlights-coffee-moments.webp','alt':'Coffee moments Instagram Highlight with morning coffee by a window'},
  ],
 }
 ARTICLE_IMAGES = [
