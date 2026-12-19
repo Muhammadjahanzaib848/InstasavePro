@@ -70,6 +70,7 @@ MEDIA_CARDS = {
  ],
 }
 ARTICLE_IMAGES = [
+ '/static/images/blog/best-instagram-bio-ideas-2027.webp',
  '/static/images/blog/instagram-growth-2026-guide.webp',
  '/static/images/blog/download-instagram-highlights-without-login.webp',
  '/static/images/blog/download-instagram-carousel-posts-online-free.webp',
