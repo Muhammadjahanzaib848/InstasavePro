@@ -19,7 +19,7 @@ IGRAM_API_KEY=os.getenv('IGRAM_API_KEY','').strip()
 log.warning('IGRAM_API_KEY is %s',('set (%d chars)'%len(IGRAM_API_KEY)) if IGRAM_API_KEY else 'NOT SET')
 IGRAM_API_BASE='https://api.igramapi.com'
 DOMAIN=os.getenv('SITE_URL','http://localhost:8000').rstrip('/')
-CONTACT=os.getenv('SUPPORT_EMAIL','').strip()
+CONTACT=os.getenv('SUPPORT_EMAIL','zaibu1032@gmail.com').strip()  # owner's support email; SUPPORT_EMAIL env var overrides
 if not CONTACT or 'example.com' in CONTACT or 'your-domain' in CONTACT:
  log.warning('SUPPORT_EMAIL is missing or still a placeholder (%r). Set SUPPORT_EMAIL to a real support email address.', CONTACT or 'not set')
  CONTACT=''  # never show a placeholder address on the site
