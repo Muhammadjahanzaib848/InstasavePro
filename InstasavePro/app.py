@@ -338,7 +338,7 @@ def _breadcrumb(items):
  return {'@context':'https://schema.org','@type':'BreadcrumbList','itemListElement':[
   {'@type':'ListItem','position':i+1,'name':name,'item':DOMAIN+path} for i,(name,path) in enumerate(items)]}
 def _web_app(name,path,description):
- return {'@context':'https://schema.org','@type':'WebApplication','name':name,'url':DOMAIN+path,
+ return {'@context':'https://schema.org','@type':'WebApplication','@id':DOMAIN+path+'#webapplication','name':name,'url':DOMAIN+path,'publisher':{'@id':DOMAIN+'/#organization'},
   'description':description,'applicationCategory':'MultimediaApplication','operatingSystem':'Any',
   'offers':{'@type':'Offer','price':'0','priceCurrency':'USD'}}
 def _faq_page(faqs):
