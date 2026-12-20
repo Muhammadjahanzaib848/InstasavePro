@@ -19,7 +19,11 @@ IGRAM_API_KEY=os.getenv('IGRAM_API_KEY','').strip()
 log.warning('IGRAM_API_KEY is %s',('set (%d chars)'%len(IGRAM_API_KEY)) if IGRAM_API_KEY else 'NOT SET')
 IGRAM_API_BASE='https://api.igramapi.com'
 DOMAIN=os.getenv('SITE_URL','http://localhost:8000').rstrip('/')
-CONTACT=os.getenv('SUPPORT_EMAIL','support@example.com')
+CONTACT=os.getenv('SUPPORT_EMAIL','').strip()
+if not CONTACT or 'example.com' in CONTACT or 'your-domain' in CONTACT:
+ log.warning('SUPPORT_EMAIL is missing or still a placeholder (%r). Set SUPPORT_EMAIL to a real support email address.', CONTACT or 'not set')
+ CONTACT=''  # never show a placeholder address on the site
+CONTACT_TEXT=CONTACT or 'our support team'
 ADS_ID=os.getenv('ADSENSE_PUBLISHER_ID','').strip()
 APP_NAME='InstasavePro'
 app=FastAPI(title=APP_NAME,docs_url=None,redoc_url=None)
@@ -35,7 +39,7 @@ PAGES={
 ARTICLES={}  # blogs are loaded from content/articles/index.json (max MAX_ARTICLES)
 MAX_ARTICLES=5
 
-# Curated, page-specific editorial previews. Images are served by Unsplash CDN;
+# Curated, page-specific editorial previews. Images are sourced from Unsplash and hosted on this domain;
 # they are illustrative stock photography, not scraped Instagram posts.
 MEDIA_CARDS = {
  'reels': [
@@ -235,6 +239,47 @@ PAGE_CONTENT = {
   ]),
  ],
 }
+# Coming-soon variants: same explanatory guide text, reworded so it never tells
+# visitors to use a form that is not on the page yet.
+SOON_EXPLANATION={
+ 'story':'Stories can expire and may require authentication. Our service does not bypass private-account restrictions. This downloader is being upgraded and will be available soon.',
+ 'highlights':'Highlights are collections of Stories kept on a profile. Some Highlights require authentication or are not exposed to public extractors, so downloads are not guaranteed. This downloader is being upgraded and will be available soon.',
+}
+SOON_CONTENT={
+ 'story':[
+  ('How Instagram Stories work',[
+   'Instagram Stories are short-lived photo and video posts. Their temporary nature means a Story may disappear or become unavailable before a downloader can process its link. A saved Story is only possible when the source remains accessible.',
+   'Visibility settings still apply. A public profile does not guarantee that every Story can be retrieved by an unauthenticated tool, and private-account content remains outside this service’s scope.']),
+  ('How the Story downloader will work',[
+   'When this tool launches, you will open a Story that is currently visible to you, use Instagram’s sharing controls to copy its link where that option is available, and submit the full supported URL on this page.',
+   'The service will then check availability. If Instagram exposes a downloadable media file, your browser can save it. If the Story has expired or requires a signed-in session, the request may fail.']),
+  ('Story availability and expiration',[
+   'Stories are designed to be temporary. Once a Story expires, is deleted, or is removed by its owner, a public downloader cannot reliably retrieve it. Highlights may preserve selected Stories on a profile, but access to Highlight media varies.',
+   'Do not assume that a link will remain usable indefinitely. If you need to keep your own Story, use Instagram’s own archive or download options while the content is available.']),
+  ('Common Story download problems',[
+   'An invalid link, expired Story, private profile, region restriction, login wall, or temporary rate limit can prevent processing. Confirm the Story is still visible to you and copy the URL directly from the app.',
+   'If a Story cannot be retrieved, ask the content owner for a copy. Do not share your Instagram credentials with third-party download sites or attempt to circumvent account restrictions.']),
+  ('Privacy-conscious saving',[
+   'Stories can contain personal moments, faces, locations, and information shared with a limited audience. Save only material you own or have clear permission to retain, and do not redistribute it without authorization.',
+   'InstasavePro is independent of Instagram and does not request your password. Users are responsible for respecting privacy, copyright, and applicable platform rules.'])],
+ 'highlights':[
+  ('What are Instagram Highlights?',[
+   'Highlights are collections of selected Stories displayed on an Instagram profile. They allow an account owner to keep chosen Story content visible beyond the usual Story period, subject to account and audience settings.',
+   'A Highlight is not always exposed as a simple downloadable media URL. Public visibility in the Instagram app does not guarantee that a third-party extractor can retrieve every item.']),
+  ('How the Highlights downloader will work',[
+   'When this tool launches, you will open a Highlight on a profile that is publicly accessible to you and, where Instagram provides a supported individual Story link, submit that link on this page.',
+   'A collection or profile URL may not identify an extractable media file. If a link cannot be processed, ask the profile owner to share the original Story or video.']),
+  ('Why Highlight links can fail',[
+   'Highlight extraction may fail because Instagram requires a signed-in session, changes its page structure, limits automated access, or does not expose the individual media stream. Some content may also have been removed or restricted.',
+   'InstasavePro does not bypass private-account settings or ask users for Instagram credentials. A failed request does not mean the Highlight is corrupted; it may simply be unavailable to this public tool.']),
+  ('Saving your own Highlight content',[
+   'If you manage the account, the most reliable route is to use Instagram’s own archive or account download features where available. Keeping original files separately is also a useful way to preserve content you created.',
+   'For someone else’s Highlight, obtain permission before saving or reusing it. Respect the owner’s audience settings and the privacy of people shown in the media.']),
+  ('Safe and responsible Highlight downloads',[
+   'Highlights can contain personal photos, event details, location clues, and other information. Do not assume that content is free to distribute simply because a profile is public.',
+   'Use this service only for media you own or are authorized to save. Never enter your Instagram password into an unrelated downloader.'])],
+}
+
 HOME_CONTENT = [
  ('What can you download with InstasavePro?', [
   'Use the main Instagram Video Downloader for supported public video posts and Reels. If you need another media type, open the dedicated Reels, Photo, Story, Carousel, or Highlights guide to see its specific link requirements and limitations.',
@@ -275,7 +320,7 @@ if ARTICLE_MANIFEST.exists():
 
 
 def context(request,**extra):
- return {'request':request,'site_url':DOMAIN,'support_email':CONTACT,'ads_id':ADS_ID,'pages':PAGES,'articles':ARTICLES,'media_cards':MEDIA_CARDS,'article_images':ARTICLE_IMAGES,'page_faqs':PAGE_FAQS,'page_steps':PAGE_STEPS,'page_content':PAGE_CONTENT,'home_content':HOME_CONTENT,'article_extra':ARTICLE_EXTRA,**extra}
+ return {'request':request,'site_url':DOMAIN,'support_email':CONTACT,'ads_id':ADS_ID,'pages':PAGES,'articles':ARTICLES,'media_cards':MEDIA_CARDS,'article_images':ARTICLE_IMAGES,'page_faqs':PAGE_FAQS,'page_steps':PAGE_STEPS,'page_content':PAGE_CONTENT,'home_content':HOME_CONTENT,'article_extra':ARTICLE_EXTRA,'soon_kinds':COMING_SOON,**extra}
 
 @app.get('/',response_class=HTMLResponse)
 def home(request:Request):return templates.TemplateResponse(request=request,name='home.html',context=context(request,title='Download Instagram Videos & Reels in HD',description='Download publicly accessible Instagram videos and Reels online with InstasavePro. Free, fast, and no Instagram login required.'))
@@ -287,7 +332,12 @@ def old_video_landing():
 def landing(kind:str,request:Request):
  if kind not in PAGES:raise HTTPException(404)
  title,desc,heading,explanation=PAGES[kind]
- return templates.TemplateResponse(request=request,name='landing.html',context=context(request,coming_soon=(kind in COMING_SOON),soon_kinds=COMING_SOON,title=title,description=desc,heading=heading,explanation=explanation,kind=kind,og_image=MEDIA_CARDS[kind][0]['image']))
+ soon=kind in COMING_SOON
+ if soon:
+  label=kind.title()
+  desc=f'The InstasavePro Instagram {label} downloader is coming soon. We are upgrading this tool to work reliably. Meanwhile, use our working Video, Reels, Photo and Carousel downloaders.'
+  explanation=SOON_EXPLANATION.get(kind,explanation)
+ return templates.TemplateResponse(request=request,name='landing.html',context=context(request,coming_soon=soon,title=title,description=desc,heading=heading,explanation=explanation,kind=kind,og_image=MEDIA_CARDS[kind][0]['image'],soon_content=SOON_CONTENT.get(kind) if soon else None))
 @app.get('/blog',response_class=HTMLResponse)
 def blog(request:Request):return templates.TemplateResponse(request=request,name='blog.html',context=context(request,title='Instagram Downloading Guides',description='Instagram downloading guides and tutorials: how to save Reels, Stories, Highlights and carousel posts, plus troubleshooting, quality and copyright tips.',og_image=ARTICLE_IMAGES[0]))
 @app.get('/blog/{slug}',response_class=HTMLResponse)
@@ -299,11 +349,42 @@ def article(slug:str,request:Request):
  return templates.TemplateResponse(request=request,name='article.html',context=context(request,title=name,description=summary,article_title=name,summary=summary,sections=sections,slug=slug))
 LEGAL={
  'about':('About InstasavePro','InstasavePro is an independent utility designed to help users save their own or otherwise authorized publicly accessible Instagram media. The service does not represent, endorse or belong to Instagram or Meta. Results depend on platform availability and access restrictions.'),
- 'contact':('Contact Us',f'For technical support, copyright claims, privacy enquiries, or feedback, contact {CONTACT}. Include the relevant public URL and a description of your issue. Do not send account passwords or sensitive personal information.'),
- 'privacy-policy':('Privacy Policy','The tool processes submitted URLs to retrieve public media. The application does not require an Instagram login and does not deliberately store downloaded media permanently; temporary files are removed after responses. Basic server and hosting logs may process IP addresses, request paths and timestamps for security and troubleshooting. Third-party hosting or advertising providers, if enabled, may process data under their own policies. Contact us to request information or report a privacy concern.'),
+ 'contact':('Contact Us',f'For technical support, copyright claims, privacy enquiries, or feedback, contact {CONTACT_TEXT}. Include the relevant public URL and a description of your issue. Do not send account passwords or sensitive personal information.'),
+ 'privacy-policy':('Privacy Policy','This Privacy Policy explains what information InstasavePro processes when you use our Instagram downloader tools, why we process it, and the choices you have.'),
  'terms-of-service':('Terms of Service','Use this website only for lawful purposes and media you own or are authorized to download. Do not use the service to infringe copyright, invade privacy, access restricted accounts, or circumvent security mechanisms. Availability and quality are not guaranteed. We may restrict access to protect the service. This independent site is not affiliated with Instagram or Meta.'),
  'disclaimer':('Disclaimer','InstasavePro is an independent website, not affiliated with, sponsored by, or endorsed by Instagram or Meta. Instagram is a trademark of its respective owner. The service may fail for private, removed, expired or rate-limited content. Users are responsible for copyright, privacy, and platform-compliant use.'),
- 'dmca':('Copyright & Takedown Requests',f'If you believe content processed through this service violates your rights, contact {CONTACT} with the relevant URL, identification of the copyrighted work, your contact information, and a good-faith statement describing the alleged infringement. We review actionable requests. We do not host a persistent catalogue of Instagram media.'),
+ 'dmca':('Copyright & Takedown Requests',f'If you believe content processed through this service violates your rights, contact {CONTACT_TEXT} with the relevant URL, identification of the copyrighted work, your contact information, and a good-faith statement describing the alleged infringement. We review actionable requests. We do not host a persistent catalogue of Instagram media.'),
+}
+
+# Expanded Privacy Policy sections (rendered as headed sections on the page).
+# OWNER / LEGAL REVIEW: confirm the cookie, advertising and retention wording
+# matches the providers actually enabled on the live site before publishing.
+PRIVACY_SECTIONS=[
+ ('Information we process',[
+  'When you submit a public Instagram link, our server processes that URL to retrieve the media you requested. We do not ask for your Instagram username, password, or session cookies, and the tools work without an Instagram login.',
+  'Downloaded media is handled temporarily to complete your download. We do not deliberately store downloaded media permanently and we do not maintain a catalogue of Instagram content.']),
+ ('Server logs',[
+  'Our hosting provider automatically records basic server logs, which may include your IP address, browser type, the pages and tools you requested, and the date and time of each request. Logs are used for security, abuse prevention, and troubleshooting, and are kept only as long as needed for those purposes.']),
+ ('Cookies',[
+  'InstasavePro itself uses only the minimum technical storage needed for the site to function. We do not use cookies to build advertising profiles of our visitors.',
+  'Third-party services embedded in or linked from this site, such as advertising providers, may set their own cookies. Those cookies are governed by the third party’s own privacy policy. You can block or delete cookies in your browser settings; the download tools will still work.']),
+ ('Third-party advertising (Google AdSense)',[
+  'We may show advertising provided by third-party advertising partners, including Google AdSense. These partners may use cookies and similar technologies to serve ads based on your visits to this and other websites.',
+  'You can opt out of personalised advertising by visiting Google Ads Settings (adssettings.google.com) or the industry opt-out page at aboutads.info. For more information about how Google uses data, see Google’s Privacy & Terms (policies.google.com/technologies/partner-sites).']),
+ ('Children',[
+  'InstasavePro is not directed at children under 13, and we do not knowingly collect personal information from children. If you believe a child has provided personal information through this site, contact us and we will delete it.']),
+ ('Data retention',[
+  'Temporary files created while processing a download are removed after the response is delivered. Server logs are retained for a limited period for security and troubleshooting and are then deleted or anonymised. Emails you send us are kept only as long as needed to handle your enquiry.']),
+ ('Your choices and contact',[
+  'You may contact us to ask what information we hold about you, to request correction or deletion, or to report a privacy concern. We will respond within a reasonable time.']),
+]
+LEGAL_META={
+ 'about':'About InstasavePro, an independent tool for saving your own or authorised public Instagram videos, Reels, photos, Stories, carousels and Highlights. Not affiliated with Instagram or Meta.',
+ 'contact':'Contact InstasavePro for technical support, copyright claims, privacy enquiries or feedback about our Instagram downloader tools.',
+ 'privacy-policy':'How InstasavePro handles your data: submitted URLs, server logs, cookies, third-party advertising such as Google AdSense and how to opt out, children, and data retention.',
+ 'terms-of-service':'The terms for using InstasavePro: lawful use only, download media you own or are authorised to save, no copyright infringement or bypassing of account restrictions.',
+ 'disclaimer':'InstasavePro is an independent website, not affiliated with Instagram or Meta. Read our disclaimer on availability, copyright, privacy and responsible use of the tools.',
+ 'dmca':'How to send a copyright or takedown request to InstasavePro, including the information we need to review and act on your claim.',
 }
 
 ALLOWED={'www.instagram.com','instagram.com','m.instagram.com','instagr.am'}
@@ -538,4 +619,4 @@ def health():return {'status':'ok','name':APP_NAME}
 def legal(slug:str,request:Request):
  if slug not in LEGAL:raise HTTPException(404)
  title,body=LEGAL[slug]
- return templates.TemplateResponse(request=request,name='legal.html',context=context(request,title=title,description=title+' – '+APP_NAME,heading=title,body=body))
+ return templates.TemplateResponse(request=request,name='legal.html',context=context(request,title=title,description=LEGAL_META.get(slug,title+' – '+APP_NAME),heading=title,body=body,sections=PRIVACY_SECTIONS if slug=='privacy-policy' else None))
