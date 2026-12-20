@@ -321,11 +321,51 @@ if ARTICLE_MANIFEST.exists():
 
 
 DOWNLOAD_GUIDES={'instagram-highlights-without-login','instagram-carousel-posts-online-free'}
+# --- SEO structured data (schema.org JSON-LD) ---
+# Generated with json.dumps so the JSON is always valid. All URLs are built
+# from DOMAIN, which comes from the SITE_URL environment variable.
+# Only things visible on the page are described; no ratings/reviews.
+import json as _json
+def _ld(*objs):
+ return ''.join('<script type="application/ld+json">'+_json.dumps(o,ensure_ascii=False)+'</script>' for o in objs)
+def _site_schema():
+ return _ld({'@context':'https://schema.org','@graph':[
+  {'@type':'WebSite','@id':DOMAIN+'/#website','name':APP_NAME,'url':DOMAIN+'/',
+   'publisher':{'@id':DOMAIN+'/#organization'}},
+  {'@type':'Organization','@id':DOMAIN+'/#organization','name':APP_NAME,'url':DOMAIN+'/',
+   'logo':DOMAIN+'/static/instasavepro-logo.svg'}]})
+def _breadcrumb(items):
+ return {'@context':'https://schema.org','@type':'BreadcrumbList','itemListElement':[
+  {'@type':'ListItem','position':i+1,'name':name,'item':DOMAIN+path} for i,(name,path) in enumerate(items)]}
+def _web_app(name,path,description):
+ return {'@context':'https://schema.org','@type':'WebApplication','name':name,'url':DOMAIN+path,
+  'description':description,'applicationCategory':'MultimediaApplication','operatingSystem':'Any',
+  'offers':{'@type':'Offer','price':'0','priceCurrency':'USD'}}
+def _faq_page(faqs):
+ return {'@context':'https://schema.org','@type':'FAQPage','mainEntity':[
+  {'@type':'Question','name':q,'acceptedAnswer':{'@type':'Answer','text':ans}} for q,ans in faqs]}
+# Home page FAQs: single source of truth — the template renders these exact
+# questions/answers and the FAQPage schema is built from the same list.
+HOME_FAQS=[
+ ('Is InstasavePro free?','Yes, there is no signup or payment required to use the downloader.'),
+ ('Can I download from private accounts?','No. The service does not bypass private or restricted media permissions.'),
+ ('Do I need to enter my Instagram password?','No. We never request your Instagram login credentials.'),
+ ('Why does a download sometimes fail?','Instagram may restrict automated access, a post may be unavailable, or content may require authentication. Availability is not guaranteed.'),
+ ('Is InstasavePro connected to Instagram?','No. InstasavePro is an independent tool and is not affiliated with Meta or Instagram.'),
+ ('Which video links can I submit?','Submit a direct HTTPS Instagram post or Reel link. Profile pages, hashtag pages, and search pages are not direct media links.'),
+ ('Where does my downloaded video go?','On desktop, check your browser Downloads folder. On mobile, check the browser download list or your device Files app.'),
+ ('Can I download videos for commercial reuse?','Only when you have the necessary rights or permission. Public availability does not remove copyright restrictions.'),
+ ('What happens if Instagram changes its systems?','Platform changes can temporarily affect extraction. We may update the tool, but cannot guarantee uninterrupted access to every public post.'),
+]
+
 def context(request,**extra):
- return {'request':request,'site_url':DOMAIN,'support_email':CONTACT,'ads_id':ADS_ID,'pages':PAGES,'articles':ARTICLES,'media_cards':MEDIA_CARDS,'article_images':ARTICLE_IMAGES,'page_faqs':PAGE_FAQS,'page_steps':PAGE_STEPS,'page_content':PAGE_CONTENT,'home_content':HOME_CONTENT,'article_extra':ARTICLE_EXTRA,'soon_kinds':COMING_SOON,'download_guides':{k:v for k,v in ARTICLES.items() if k in DOWNLOAD_GUIDES},**extra}
+ return {'request':request,'site_url':DOMAIN,'support_email':CONTACT,'ads_id':ADS_ID,'pages':PAGES,'articles':ARTICLES,'media_cards':MEDIA_CARDS,'article_images':ARTICLE_IMAGES,'page_faqs':PAGE_FAQS,'page_steps':PAGE_STEPS,'page_content':PAGE_CONTENT,'home_content':HOME_CONTENT,'article_extra':ARTICLE_EXTRA,'soon_kinds':COMING_SOON,'download_guides':{k:v for k,v in ARTICLES.items() if k in DOWNLOAD_GUIDES},'site_schema':_site_schema(),'page_schema':'','home_faqs':HOME_FAQS,**extra}
 
 @app.get('/',response_class=HTMLResponse)
-def home(request:Request):return templates.TemplateResponse(request=request,name='home.html',context=context(request,title='Download Instagram Videos in HD',description='Download publicly accessible Instagram videos online with InstasavePro, in HD when available. Free, fast, and no Instagram login required.'))
+def home(request:Request):
+ desc='Download publicly accessible Instagram videos online with InstasavePro, in HD when available. Free, fast, and no Instagram login required.'
+ schema=_ld(_web_app('InstasavePro Instagram Video Downloader','/',desc),_faq_page(HOME_FAQS))
+ return templates.TemplateResponse(request=request,name='home.html',context=context(request,title='Download Instagram Videos in HD',description=desc,page_schema=schema))
 @app.get('/instagram-video-downloader')
 def old_video_landing():
  return RedirectResponse(url='/',status_code=301)
@@ -339,16 +379,20 @@ def landing(kind:str,request:Request):
   label=kind.title()
   desc=f'The InstasavePro Instagram {label} downloader is coming soon. We are upgrading this tool to work reliably. Meanwhile, use our working Video, Reels, Photo and Carousel downloaders.'
   explanation=SOON_EXPLANATION.get(kind,explanation)
- return templates.TemplateResponse(request=request,name='landing.html',context=context(request,coming_soon=soon,title=title,description=desc,heading=heading,explanation=explanation,kind=kind,og_image=MEDIA_CARDS[kind][0]['image'],soon_content=SOON_CONTENT.get(kind) if soon else None))
+ schema=_ld(_web_app(title,f'/instagram-{kind}-downloader',desc),_faq_page(PAGE_FAQS[kind]),_breadcrumb([('Home','/'),(title,f'/instagram-{kind}-downloader')]))
+ return templates.TemplateResponse(request=request,name='landing.html',context=context(request,coming_soon=soon,title=title,description=desc,heading=heading,explanation=explanation,kind=kind,og_image=MEDIA_CARDS[kind][0]['image'],soon_content=SOON_CONTENT.get(kind) if soon else None,page_schema=schema))
 @app.get('/blog',response_class=HTMLResponse)
-def blog(request:Request):return templates.TemplateResponse(request=request,name='blog.html',context=context(request,title='Instagram Downloading Guides',description='Instagram downloading guides and tutorials: how to save Reels, Stories, Highlights and carousel posts, plus troubleshooting, quality and copyright tips.',og_image=ARTICLE_IMAGES[0]))
+def blog(request:Request):
+ schema=_ld({'@context':'https://schema.org','@type':'ItemList','name':'InstasavePro Instagram Guides','itemListElement':[{'@type':'ListItem','position':i+1,'url':DOMAIN+'/blog/'+slug,'name':art[0]} for i,(slug,art) in enumerate(ARTICLES.items())]},_breadcrumb([('Home','/'),('Blog','/blog')]))
+ return templates.TemplateResponse(request=request,name='blog.html',context=context(request,title='Instagram Downloading Guides',description='Instagram downloading guides and tutorials: how to save Reels, Stories, Highlights and carousel posts, plus troubleshooting, quality and copyright tips.',og_image=ARTICLE_IMAGES[0],page_schema=schema))
 @app.get('/blog/{slug}',response_class=HTMLResponse)
 def article(slug:str,request:Request):
  if slug not in ARTICLES:raise HTTPException(404)
  if slug in ARTICLE_FILES and ARTICLE_FILES[slug].is_file():
   return HTMLResponse(templates.env.from_string(ARTICLE_FILES[slug].read_text(encoding='utf-8')).render(**context(request,slug=slug)))
  name,summary,sections=ARTICLES[slug]
- return templates.TemplateResponse(request=request,name='article.html',context=context(request,title=name,description=summary,article_title=name,summary=summary,sections=sections,slug=slug))
+ schema=_ld({'@context':'https://schema.org','@type':'Article','headline':name,'description':summary,'author':{'@type':'Person','name':'Jahanzaib'},'publisher':{'@type':'Organization','name':APP_NAME,'logo':{'@type':'ImageObject','url':DOMAIN+'/static/instasavepro-logo.svg'}},'mainEntityOfPage':DOMAIN+'/blog/'+slug},_breadcrumb([('Home','/'),('Blog','/blog'),(name,'/blog/'+slug)]))
+ return templates.TemplateResponse(request=request,name='article.html',context=context(request,title=name,description=summary,article_title=name,summary=summary,sections=sections,slug=slug,page_schema=schema))
 LEGAL={
  'about':('About InstasavePro','InstasavePro is an independent utility designed to help users save their own or otherwise authorized publicly accessible Instagram media. The service does not represent, endorse or belong to Instagram or Meta. Results depend on platform availability and access restrictions.'),
  'contact':('Contact Us',f'For technical support, copyright claims, privacy enquiries, or feedback, contact {CONTACT_TEXT}. Include the relevant public URL and a description of your issue. Do not send account passwords or sensitive personal information.'),
@@ -621,4 +665,4 @@ def health():return {'status':'ok','name':APP_NAME}
 def legal(slug:str,request:Request):
  if slug not in LEGAL:raise HTTPException(404)
  title,body=LEGAL[slug]
- return templates.TemplateResponse(request=request,name='legal.html',context=context(request,title=title,description=LEGAL_META.get(slug,title+' – '+APP_NAME),heading=title,body=body,sections=PRIVACY_SECTIONS if slug=='privacy-policy' else None))
+ return templates.TemplateResponse(request=request,name='legal.html',context=context(request,title=title,description=LEGAL_META.get(slug,title+' – '+APP_NAME),heading=title,body=body,sections=PRIVACY_SECTIONS if slug=='privacy-policy' else None,page_schema=_ld(_breadcrumb([('Home','/'),(title,'/'+slug)]))))
