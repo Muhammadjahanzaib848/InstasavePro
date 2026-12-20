@@ -377,7 +377,7 @@ def landing(kind:str,request:Request):
  soon=kind in COMING_SOON
  if soon:
   label=kind.title()
-  desc=f'The InstasavePro Instagram {label} downloader is coming soon. We are upgrading this tool to work reliably. Meanwhile, use our working Video, Reels, Photo and Carousel downloaders.'
+  desc=f'The InstasavePro Instagram {label} downloader is coming soon. We are upgrading it to work reliably — meanwhile try our Video, Reels, Photo and Carousel tools.'
   explanation=SOON_EXPLANATION.get(kind,explanation)
  schema=_ld(_web_app(title,f'/instagram-{kind}-downloader',desc),_faq_page(PAGE_FAQS[kind]),_breadcrumb([('Home','/'),(title,f'/instagram-{kind}-downloader')]))
  return templates.TemplateResponse(request=request,name='landing.html',context=context(request,coming_soon=soon,title=title,description=desc,heading=heading,explanation=explanation,kind=kind,og_image=MEDIA_CARDS[kind][0]['image'],soon_content=SOON_CONTENT.get(kind) if soon else None,page_schema=schema))
@@ -425,7 +425,7 @@ PRIVACY_SECTIONS=[
   'You may contact us to ask what information we hold about you, to request correction or deletion, or to report a privacy concern. We will respond within a reasonable time.']),
 ]
 LEGAL_META={
- 'about':'About InstasavePro, an independent tool for saving your own or authorised public Instagram videos, Reels, photos, Stories, carousels and Highlights. Not affiliated with Instagram or Meta.',
+ 'about':'About InstasavePro, an independent tool for saving your own or authorised public Instagram media. Not affiliated with Instagram or Meta.',
  'contact':'Contact InstasavePro for technical support, copyright claims, privacy enquiries or feedback about our Instagram downloader tools.',
  'privacy-policy':'How InstasavePro handles your data: submitted URLs, server logs, cookies, third-party advertising such as Google AdSense and how to opt out, children, and data retention.',
  'terms-of-service':'The terms for using InstasavePro: lawful use only, download media you own or are authorised to save, no copyright infringement or bypassing of account restrictions.',
