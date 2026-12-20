@@ -74,6 +74,7 @@ MEDIA_CARDS = {
  ],
 }
 ARTICLE_IMAGES = [
+ '/static/images/blog/instagram-reels-length-limit-2027.webp',
  '/static/images/blog/best-instagram-bio-ideas-2027.webp',
  '/static/images/blog/instagram-growth-2026-guide.webp',
  '/static/images/blog/download-instagram-highlights-without-login.webp',
