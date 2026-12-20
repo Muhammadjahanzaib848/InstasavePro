@@ -129,3 +129,9 @@ footer .footer-brand img{filter:none}
 .soon-card-badge{display:inline-block;vertical-align:middle;margin-left:.45rem;padding:.14rem .55rem;border-radius:999px;background:linear-gradient(90deg,#e94c9a,#f59e0b);color:#fff;font-size:.68rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
 .media-soon-badge{position:absolute;top:.7rem;right:.7rem;margin-left:0;z-index:2}
 .media-image-wrap{position:relative}
+
+/* Guide page tool CTA near the top of download guides */
+.guide-cta{margin:1.2rem 0;padding:1.1rem 1.2rem;border:1px solid var(--border,#e5e7eb);border-radius:16px;background:linear-gradient(135deg,rgba(233,76,154,.08),rgba(128,83,220,.08))}
+.guide-cta strong{font-size:1.05rem}
+.guide-cta p{margin:.35rem 0 .8rem}
+.guide-cta-btn{display:inline-block;padding:.65rem 1.15rem;border-radius:999px;background:linear-gradient(90deg,#e94c9a,#8053dc);color:#fff;font-weight:700;text-decoration:none}
