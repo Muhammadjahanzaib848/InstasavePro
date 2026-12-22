@@ -37,7 +37,7 @@ PAGES={
  'highlights':('Instagram Highlights Downloader','A dedicated guide and link tool for Instagram Highlight stories. Availability depends on public access and Instagram restrictions.','Download Instagram Highlights','Open the public Highlight or its individual Story, copy a supported Instagram Story link, and paste it below. Some Highlights require authentication or are not exposed to public extractors, so downloads are not guaranteed.'),
 }
 ARTICLES={}  # blogs are loaded from content/articles/index.json (max MAX_ARTICLES)
-MAX_ARTICLES=5
+MAX_ARTICLES=12
 
 # Curated, page-specific editorial previews. Images are sourced from Unsplash and hosted on this domain;
 # they are illustrative stock photography, not scraped Instagram posts.
@@ -74,6 +74,7 @@ MEDIA_CARDS = {
  ],
 }
 ARTICLE_IMAGES = [
+ '/static/images/blog/who-viewed-my-instagram-profile-2027.webp',
  '/static/images/blog/instagram-reels-length-limit-2027.webp',
  '/static/images/blog/best-instagram-bio-ideas-2027.webp',
  '/static/images/blog/instagram-growth-2026-guide.webp',
